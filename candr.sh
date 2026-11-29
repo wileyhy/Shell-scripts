@@ -1,4 +1,4 @@
-#!/bin/env bash
+#!/bin/env sh
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.11.27 # Script is incomplete & unfinished.
+script_version=26.11.28 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -278,6 +278,7 @@ global__yn__output_verbose_on=N
 return_code_for_script=0
 special_variable_zero=${0#./}
 special_variable_zero=${0##*/}
+stdout_05_getconf_a=$( getconf -a )
 usage_msg="
   Usage: The first argument may be an option flag. If both \\-b\\
   and \\-v\\ are present, the last one shall apply.
@@ -1204,7 +1205,6 @@ if printf '%s' "$-" | grep -q -e "x"
 then
   : "t:$?:${LINENO}" "Parameter values per \\getconf\\"
   __xtrace_off__ "${LINENO}"
-  stdout_05_getconf_a=$( getconf -a )
  
   for oO in \
     _POSIX_NO_TRUNC \
@@ -1805,15 +1805,23 @@ nsfod="(No such file or directory)"
 
 
   #>
-  #set -x #>
-  #exit "${LINENO}" #>
+  set -x #>
+  : exit "${LINENO}" #>
   #set -x #>
 
 
-:;: "The given path must exist in the filesystem"
-#> Script Test input: /dev/qwertyuiop
+# See Posix \08, Base Definitions, General Concepts,
+#   4.13 Pathname Resolution
+
+
 for qQ
 do
+  :;: "The given path must exist in the filesystem"
+  #> Script Test input: /dev/qwertyuiop
+  #
+  # Note, the \test\ utility is required to perform pathname
+  # resolution.
+  #
   if test -e "${qQ}"
   then
     : "t:$?:${LINENO}" "Path exists" #>
@@ -1823,46 +1831,287 @@ do
     __print_only__results__ "${qQ}" "${nsfod}" >&2
     continue 1
   fi
-done
 
 
-
-echo not yet implemented
-
+  # Bug? is the algorithm for \dirname\ relevant here?
 
 
-  # Buggy - rewrite script from this point on.
-  #
-  # See Posix \08, Base Definitions, General Concepts,
-  #   4.13 Pathname Resolution
-  #
   # Requirements:
   # - \\existing directory entry\\
   # - ID predecessor directory.
+  unset predecessor_directory
+  stdout_10_dirname=$( dirname -- "${qQ}" )
+
+  :;: "Does \\stdout_10_dirname\\ have a zero length?"
   #   - If ID is inconclusive,
   #     - then the process fails and errors out.
+  if test -z "${stdout_10_dirname}"
+  then
+    : "t:$?:${LINENO}" #>
+    return_code_for_script=1
+    __print_only__results__ "${qQ}" "${nsfod}" >&2
+    continue 1
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+  :;: "Is the value of \\stdout_10_dirname\\ a single dot?"
+  # In practical terms, if \dirname\ is given the name of a FSO
+  # in the CWD, and if the string does not contain any forward
+  # slashes, then on Bash 5.3 and GNU dirname 9.11, the output is
+  # a single dot, \.\.
+  if test '.' = "${stdout_10_dirname}"
+  then
+    : "t:$?:${LINENO}" #>
+    predecessor_directory=${PWD}
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+
+  # Bug? Unfortunately, the outputs of \dirname .\ and \dirname ..\
+  # are the same: \.\. 
+
+
+  # Unnecc. codeblock?
+  if test '..' = "${stdout_10_dirname}"
+  then
+    : "t:$?:${LINENO}" #>
+    predecessor_directory=$( dirname -- "${PWD}" )
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+
+  # Bug, how is the \predecessor_directory\ variable of use further
+  # down in this section?
+
+  
+  :;: "Does \\stdout_10_dirname\\ begin with a forward slash?"
   #   - if pathname begins with a (forward-)slash \/\,
   #     - then the predecessor of 1st filename in the pathname is
   #     taken to be FS root: \/\.
-  #   - if pathname does not begin with a slash \/\,
-  #     - then the predecessor of 1st filename in the pathname is
-  #     taken to be either:
-  #       - \A\, the current working directory, or
-  #       - \B\, for \\certain processes\\ ...??... the directory
-  #       identified by a file descriptor. ???
+  if printf '%s\n' "${stdout_10_dirname}" | grep -E -e '^/'
+  then
+    : "t:$?:${LINENO}" #>
+    predecessor_directory=/
+  else
+    : "f:$?:${LINENO}" #>
+    #   - if pathname does not begin with a slash \/\,
+    #     - then the predecessor of 1st filename in the pathname is
+    #     taken to be either:
+    #       - \A\, the current working directory, or
+    #       - \B\, for \\certain processes\\ ...??... the directory
+    #       identified by a file descriptor. ???
+    predecessor_directory=${PWD}
+  fi
+
+  :;: "Is any filenm of \\stdout_10_dirname\\ longer than NAME_MAX?"
   #   - if any pathname component, ie filename, is longer than
   #   NAME_MAX,
   #     - then the process fails and errors out.
+
+  stdout_12_awk__val_name_max=$(
+    printf '%s\n' "${stdout_05_getconf_a}" \
+      | awk '$1 ~ /^NAME_MAX$/ { print $2 }'
+    )
+  if printf '%s\n' "${qQ}" \
+      | awk \
+          -F'/' \
+          -v "nm_max=${stdout_12_awk__val_name_max:-}" \
+         '{
+            split($0, array)
+
+            for(field in array) {
+              integer = length(array[field])
+
+              if(integer == nm_max || integer > nm_max) {
+                return 1
+              }
+            }
+          }'
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+    return_code_for_script=1
+    __print_only__results__ "${qQ}" "${nsfod}" >&2
+    __exit_per_return_code_for_script__
+  fi
+
+  :;: "If a trailing slash exists, final component must be a dir."
   #   - if pathname contains at least one non-slash character, and
   #   ends with one or more trailing slash characters, then the last
   #   pathname component before the trailing slash character(s) must
   #   be an existing directory.
   #     - or the process fails and errors out.
+  stdout_13_tr=$(
+    printf '%s\n' "${qQ}" \
+      | tr -d '/'
+    )
+  stdout_14_wc_c=$(
+    printf '%s\n' "${stdout_13_tr:-}" \
+      | wc -c
+    )
+  if test 0 < "${stdout_14_wc_c:-}"
+  then
+    : "t:$?:${LINENO}" #>
+    stdout_15_tr_grep=$(
+      printf '%s\n' "${qQ}" \
+        | tr -d $'\n' \
+        | grep -E -e '/$'
+      )
+    if test -n "${stdout_15_grep:-}"
+    then
+      : "t:$?:${LINENO}" #>
+      if test -d "${qQ}"
+      then
+        : "t:$?:${LINENO}" #>
+        # Note, if the last component is a valid symlink that points
+        # to a directory, then \test -d\ returns true.
+      else
+        : "f:$?:${LINENO}" #>
+        return_code_for_script=1
+        __print_only__results__ "${qQ}" "${nsfod}" >&2
+        __exit_per_return_code_for_script__
+      fi
+    else
+      : "f:$?:${LINENO}" #>
+    fi
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+  # Note, special filenames dot \.\ and dot-dot \.\, technically
+  # speaking, are not symlinks.
+
+
+  # Bug, the process of testing for whether a basename is either
+  # a symlink or one of dot or dot-dot is a process that should
+  # occur side-by-side, rather than, test for symlinks then test for
+  # dot-filenames.
+  #   I suppose the better question would be, do you resolve the
+  # string from the right or from the left?
+  #
+  # These next x4 codeblocks are incorrect.
+
+  # Incorrect
+  :;: "Are any of the pathname components symlinks?"
+  #   - If a symbolic link is encountered during pathname resolution...
+  does_pathname_contain_one_symlink=No
+  while true
+  do
+    if test -L "${qQ}"
+    then
+      : "t:$?:${LINENO}" #>
+      does_pathname_contain_one_symlink=Yes
+      break 1
+    else
+      : "f:$?:${LINENO}" #>
+      pathname=${qQ}
+      while true
+      do
+        stdout_16_dirname=$( dirname -- "${pathname}" )
+        if test -L "${stdout_16_dirname:-}"
+        then
+          : "t:$?:${LINENO}" #>
+          does_pathname_contain_one_symlink=Yes
+          break 2
+        else
+          : "f:$?:${LINENO}" #>
+          # Note, as \dirname\ reduces the pathname, eventually
+          # the value of both variables will be forward slash, \/\.
+          if test "${pathname}" = ${stdout_16_dirname}
+          then
+            : "t:$?:${LINENO}" #>
+            break 2
+          else
+            : "f:$?:${LINENO}" #>
+            pathname=${stdout_16_dirname}
+          fi
+        fi
+      done
+      break 1 # Just in case
+    fi
+  done
+
+  # Incorrect
+  :;: "Is \\Yes\\ the value of \\does_pathname_contain_one_symlink\\?"
+  #   - If a symbolic link is encountered during pathname resolution...
+  if test "Yes" = "${does_pathname_contain_one_symlink}"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+  # Incorrect
+  :;: "Are any of the pathname components \\dot\\ or \\dot-dot\\?"
+  #   - If a symbolic link is encountered during pathname resolution...
+  does_pathname_contain_one_dot_or_dot_dot=No
+  for uU in '.' '..'
+  do
+    while true
+    do
+      if test "${uU}" = "${qQ}"
+      then
+        : "t:$?:${LINENO}" #>
+        does_pathname_contain_one_dot_or_dot_dot=Yes
+        break 1
+      else
+        : "f:$?:${LINENO}" #>
+        pathname=${qQ}
+        while true
+        do
+          stdout_17_dirname=$( dirname -- "${pathname}" )
+          if test -L "${stdout_17_dirname:-}"
+          then
+            : "t:$?:${LINENO}" #>
+            does_pathname_contain_one_dot_or_dot_dot=Yes
+            break 2
+          else
+            : "f:$?:${LINENO}" #>
+            # Note, as \dirname\ reduces the pathname, eventually
+            # the value of both variables will be forward slash, \/\.
+            if test "${pathname}" = ${stdout_17_dirname}
+            then
+              : "t:$?:${LINENO}" #>
+              break 2
+            else
+              : "f:$?:${LINENO}" #>
+                pathname=${stdout_17_dirname}
+            fi
+          fi
+        done
+        break 1 # Just in case
+      fi
+    done
+  done
+
+  # Incorrect
+  :;: "Is \\does_pathname_contain_one_dot_or_dot_dot\\ \\Yes\\?"
+  #   - If a symbolic link is encountered during pathname resolution...
+  if test "Yes" = "${does_pathname_contain_one_dot_or_dot_dot}"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+  fi
+
+
+
+  echo not yet implemented
+
+
+
   #   - If a symbolic link is encountered during pathname resolution,
   #     - then behavior Shall depend on:
   #       - \A\, whether the pathname component is at the end of the
   #       component, and
   #       - \B\, on the function being performed.
+  #
+  #     ### This example, in the case of canonicalization, never
+  #     # occurrs.
   #     - If all three of these are true, then pathname resolution
   #     succeeds:
   #       - \1\, The symbolic link is the last pathname component of
@@ -1871,6 +2120,8 @@ echo not yet implemented
   #       - \3\, The function is required to or allowed to return as
   #       output the symbolic link itself. (ie, an \-L\, or \logical\
   #       resolution). ??
+  #     ###
+  #
   #     - All other cases:
   #       - If the symlink is empty,
   #         - Then either
@@ -1910,6 +2161,7 @@ echo not yet implemented
   #       symbolic links,
   #         - Then the process May fail, and error out with a
   #         message.
+  #
   #       - The special filename dot, \.\, \\Shall refer to the
   #       directory specified by its predecessor.\\
   #       - The special filename dot-dot, \..\, \\Shall refer to the
@@ -1918,52 +2170,9 @@ echo not yet implemented
   #         Note, this is c.2008 -- look for changes since then.
   #         - ...
   #
-  #
-  #
-  # Implementation:
-  #  - put the entire thing in a true loop
-  #    - handle a double forward slash at the far left of the string
-  #      - how?
-  #    - check for leading forward slash
-  #      - if missing, then prepend output of \pwd -P\
-  #    - using \awk -F/\, separate the pathname out into separate
-  #    elements
-  #    - load the elements into the positional array
-  #    - start with a \symlink_detected\ canary variable, set to \N\
-  #      - loop through the array; the idea is to use concatenation to
-  #      build up a new pathname; loop on \$# and \$1; use \shift\
-  #        - for each element, add one leading forward slash to the
-  #        current element
-  #        - if there was an existing \canpath\ string from a previous
-  #        loop, then prepend that on
-  #        - use both \file\ and \test\ to determine the filetype of
-  #        the basename of the \canpath\ string
-  #        - if both utilities agree, then
-  #          - if element is a symlink, then switch \symlink_detected\
-  #          to \Y\
-  #            - get the value of the symlink from \file\
-  #            - test for whether the of value from \file\ has a
-  #            leading forward slash
-  #              - if Y, then use the symlink\s value as the total
-  #              pathname thus far and continue
-  #              - if N, then append the symlink\s value to the
-  #              existing value of \canpath\ ...and continue?
-  #          - if element is a directory, then continue
-  #          - if element is neither a symlink nor a directory, then
-  #            - if there are no more elements in the loop, then
-  #            \break 1\
-  #            - if there are elements remaining, then error
-  #              ...and figure out what that means. is it a dangling
-  #              symlink?
-  #        - if the two utilities disagree, then error
-  #      end element loop
-  #      - if \symlink_detected\ is \Y\, then remain in the true
-  #      loop; otherwise \break 2\
-  #  - end true loop
-  #  - how do you detect data loops? tmp file of pathnames at top of
-  #  each true loop - duplicates mean data loop and error?
-  #
-  #
+
+done
+  #>
   #: "global__yn__output_verbose_on: ${global__yn__output_verbose_on}" #>
   #exit "${LINENO}" #>
   set -x #>
