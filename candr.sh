@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.11.28 # Script is incomplete & unfinished.
+script_version=26.11.29 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -1906,6 +1906,10 @@ do
     predecessor_directory=${PWD}
   fi
 
+
+  # Bug? This codeblock testing for filename length appears to be
+  # redundant.
+
   :;: "Is any filenm of \\stdout_10_dirname\\ longer than NAME_MAX?"
   #   - if any pathname component, ie filename, is longer than
   #   NAME_MAX,
@@ -1926,7 +1930,7 @@ do
               integer = length(array[field])
 
               if(integer == nm_max || integer > nm_max) {
-                return 1
+                exit 1
               }
             }
           }'
@@ -1953,12 +1957,12 @@ do
     printf '%s\n' "${stdout_13_tr:-}" \
       | wc -c
     )
-  if test 0 < "${stdout_14_wc_c:-}"
+  if test 0 -lt "${stdout_14_wc_c:-}"
   then
     : "t:$?:${LINENO}" #>
     stdout_15_tr_grep=$(
       printf '%s\n' "${qQ}" \
-        | tr -d $'\n' \
+        | tr -d '\n' \
         | grep -E -e '/$'
       )
     if test -n "${stdout_15_grep:-}"
@@ -2021,7 +2025,7 @@ do
           : "f:$?:${LINENO}" #>
           # Note, as \dirname\ reduces the pathname, eventually
           # the value of both variables will be forward slash, \/\.
-          if test "${pathname}" = ${stdout_16_dirname}
+          if test "${pathname}" = "${stdout_16_dirname}"
           then
             : "t:$?:${LINENO}" #>
             break 2
@@ -2073,7 +2077,7 @@ do
             : "f:$?:${LINENO}" #>
             # Note, as \dirname\ reduces the pathname, eventually
             # the value of both variables will be forward slash, \/\.
-            if test "${pathname}" = ${stdout_17_dirname}
+            if test "${pathname}" = "${stdout_17_dirname}"
             then
               : "t:$?:${LINENO}" #>
               break 2
