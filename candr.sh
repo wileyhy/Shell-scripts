@@ -3,11 +3,11 @@
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
 #
-#     Ryan: Could you launch and ICBM horizontally?
+#     Jack: Could you launch and ICBM horizontally?
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.11.30 # Script is incomplete & unfinished.
+script_version=26.12.01 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
