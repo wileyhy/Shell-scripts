@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.11.29 # Script is incomplete & unfinished.
+script_version=26.11.30 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -34,7 +34,7 @@ script_version=26.11.29 # Script is incomplete & unfinished.
 #     so that (a) command execution and (b) the various related
 #     messages can all use or reference the precise same command
 #     string.
-#     - Re variables \function_variable__1\ and similar: these are
+#     - Re variables \function_variable__one\ and similar: these are
 #     global variables.
 #     - Re why filenames beginning with a hyphen are by default
 #     disallowed in this script, see Posix \08, General Concepts
@@ -303,17 +303,36 @@ command -p unset \
 
 :;: "Define functions: Group 0, Level 0" #>
 
+:   "Define function:    __check_for_function_definition__" #>
+#
+# Usage:
+#   Calling function relies on the exit code of \grep\.
+#
+#     __check_for_function_definition__ [string]
+#     __check_for_function_definition__ "${local__name_of_function}"
+#
+__check_for_function_definition__ ()
+{
+  command -p type "$1" \
+    | command -p grep "function" >/dev/null
+}
+
 :   "Define function:    __check_for_presence_of_commands__" #>
 #
 # Usage:
+#   The double-hyphen is used as the third positional parameter for
+# the usual reason: do signify the end of options. It is required as
+# input.
+#
 #     __check_for_presence_of_commands__ \
-#         [Options for \command\] [Message] -- [Command names]
+#         [Options for \command\] \
+#                   [Message]                   "--"  [Command names]
 #     __check_for_presence_of_commands__ \
-#         [-pv|-v]              "Some text" -- foo.sh
+#         [-pv|-v]  "Some text"                 "--"  "foo.sh"
 #     __check_for_presence_of_commands__ \
-#         -pv      "Command is not in PATH" -- "awk" "cd" "command"
+#         -pv       "Command is not in PATH"    "--"  "awk" "cd" 
 #     __check_for_presence_of_commands__ \
-#         -v    "Built-in is not available" -- "break" ":" "continue"
+#         -v        "Built-in is not available" "--"  "break" ":"
 #
 __check_for_presence_of_commands__ ()
 {
@@ -321,8 +340,11 @@ __check_for_presence_of_commands__ ()
   if command -p test $# -gt 3
   then
     : "t:$?:${LINENO}" #>
+    # These variables are named \local__\ but they actually are
+    # global.
     local__option_for_command=$1
     local__text_for_print_notice=$2
+    :;: "Third input must be a double-hyphen"
     if command -p test "--" = "$3"
     then
       : "t:$?:${LINENO}" #>
@@ -357,6 +379,7 @@ __check_for_presence_of_commands__ ()
     local__option_for_command \
     local__text_for_print_notice
   : "Leaving __check_for_presence_of_commands__";: #>
+  return "${return_code_for_script}"
 }
 
 :   "Define function:    __reset_xtrace__" #>
@@ -377,8 +400,7 @@ __reset_xtrace__ ()
 __unset_user_functions__ ()
 {
   :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
-  if command -p type "${local__name_of_function}" \
-    | command -p grep "function" >/dev/null
+  if __check_for_function_definition__ "${local__name_of_function}"
   then
     : "t:$?:${LINENO}" #>
     : "Yes: attempt \\unset\\ of function"
@@ -389,8 +411,7 @@ __unset_user_functions__ ()
       : "f:$?:${LINENO}" #>
     fi
     : "Was the function actually unset?"
-    if command -p type -- "${local__name_of_function}" \
-      | command -p grep "function" >/dev/null
+    if __check_for_function_definition__ "${local__name_of_function}"
     then
       : "t:$?:${LINENO}" "No, function was not unset" #>
       :;: "Try again. Attempt \\unset -f\\ of function"
@@ -401,8 +422,7 @@ __unset_user_functions__ ()
         : "f:$?:${LINENO}" #>
       fi
       : "Again, was the function actually unset?"
-      if command -p type -- "${local__name_of_function}" \
-        | command -p grep "function" >/dev/null
+      if __check_for_function_definition__ "${local__name_of_function}"
       then
         : "t:$?:${LINENO}" "No, function was not unset" #>
         command -p printf '%s: Error: \\unset\\ and \\unset ' \
@@ -530,7 +550,6 @@ __check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
   "pwd" \
   "sed" \
   "sh" \
-  "strings" \
   "test" \
   "true" \
   "type" \
@@ -576,49 +595,67 @@ fi
 
 :   "Define function:    __check_for_variable_assignment__" #>
 # Usage:
+#   Caller relies on exit code of \return\, ie, value of \ec7\.
+#
 #     __check_for_variable_assignment__ [Unexpanded variable name]
 #     __check_for_variable_assignment__ HOME
 #
 __check_for_variable_assignment__ ()
 {
-  #+ This particular if..fi handles errexit.
+  #+ This particular if..fi handles errexit and prints info in
+  #+ xtrace.
+  unset ec7
   if set | grep -q -E -e "^${1}=.+" 2>/dev/null
   then
-    : "t:$?:${LINENO}" #>
+    : "t:${ec7:=$?}:${LINENO}" #>
   else
-    : "f:$?:${LINENO}" #>
-    : "Leaving __check_for_variable_assignment__";: #>
-    return 1
+    : "f:${ec7:=$?}:${LINENO}" #>
   fi
   : "Leaving __check_for_variable_assignment__";: #>
+  return "${ec7}"
 }
 
 # Bug? The message formatting is standardized, but it\s slower.
-#
-# Bug, the Usage description has x3 operands, while actual usage has x4
 
 :   "Define function:    __print_only__message_stderr__" #>
-# Usage (bug):
-#         __print_only__message_stderr__ [Message type] [Description] [Data]
-#         __print_only__message_stderr__ "Warning"      "$1"          "${2:-}"
-#         __print_only__message_stderr__ "Exiting" (Later inputs can be omitted)
-# Actual:
-#         __print_only__message_stderr__ "${special_variable_zero}" "Error"   "$1" "${2:-}"
-# Possible:
-#         __print_only__message_stderr__ "${special_variable_zero}" "PATH"  "" "${2:-}"
+# Usage:
+#   The first parameter can be the content of \$0 or some other
+# string. The fourth parameter prints within angle brackets. Later
+# inputs can be ommitted.
+#
+#     __print_only__message_stderr__ \
+#         [String]                    [String]        [ String] \
+#             [Data]
+#
+#     __print_only__message_stderr__ \
+#         "${special_variable_zero}"  "Error"           "$1" \
+#             "${2:-}"
+#     __print_only__message_stderr__ \
+#         "$0"                        "Input required"  [Omitted] \
+#             [Ommitted]
+#     __print_only__message_stderr__ \
+#         "$0"                        ""                "" \
+#             "$(echo foo)"
 #
 __print_only__message_stderr__ ()
 {
   # Formatting
   #   Just execute as many if..fi\s as there are assigned positional
   # parameters.
+  __xtrace_off__ "${LINENO}"
+  unset \
+    function_variable__one \
+    function_variable__two \
+    function_variable__three \
+    function_variable__four
+
   while true
   do
-    # Start with \$4 so that the others can be empty.
+    # Start with \$4 so that \$1, \$2 or \$3 can be empty.
     if test -n "${4:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__4=$( printf ': %b%s%b' '\x27' "$4" '\x27' )
+      function_variable__four=$( printf ': %b%s%b' '\x27' "$4" '\x27' )
     else : "f:$?:${LINENO}" #>
       #> Do not break the loop yet.
     fi
@@ -626,7 +663,7 @@ __print_only__message_stderr__ ()
     if test -n "${1:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__1=${1}
+      function_variable__one=${1}
     else
       : "f:$?:${LINENO}" #>
       break
@@ -635,7 +672,7 @@ __print_only__message_stderr__ ()
     if test -n "${2:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__2=": $2"
+      function_variable__two=": $2"
     else
       : "f:$?:${LINENO}" #>
       break
@@ -644,7 +681,7 @@ __print_only__message_stderr__ ()
     if test -n "${3:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__3=": $3"
+      function_variable__three=": $3"
     else
       : "f:$?:${LINENO}" #>
       break
@@ -655,16 +692,12 @@ __print_only__message_stderr__ ()
 
   # Print
   printf '%s%s%s%s\n' 1>&2 \
-    "${function_variable__1:-}" \
-    "${function_variable__2:-}" \
-    "${function_variable__3:-}" \
-    "${function_variable__4:-}"
+    "${function_variable__one:-}" \
+    "${function_variable__two:-}" \
+    "${function_variable__three:-}" \
+    "${function_variable__four:-}"
 
-  unset \
-    function_variable__1 \
-    function_variable__2 \
-    function_variable__3 \
-    function_variable__4
+  __reset_xtrace__
   : "Leaving __print_only__message_stderr__";: #>
 }
 
@@ -678,10 +711,8 @@ __print_only__message_stderr__ ()
 #
 __print_only__error_stderr__   ()
 {
-  __xtrace_off__ "${LINENO}"
   __print_only__message_stderr__ \
     "${special_variable_zero}" "Error"   "$1" "${2:-}"
-  __reset_xtrace__
   : "Leaving __print_only__error_stderr__";: #>
 }
 
@@ -692,10 +723,8 @@ __print_only__error_stderr__   ()
 #
 __print_only__notice_stderr__  ()
 {
-  __xtrace_off__ "${LINENO}"
   __print_only__message_stderr__ \
     "${special_variable_zero}" "Notice"  "$1" "${2:-}"
-  __reset_xtrace__
   : "Leaving __print_only__notice_stderr__";: #>
 }
 
@@ -706,36 +735,34 @@ __print_only__notice_stderr__  ()
 #
 __print_only__warning_stderr__ ()
 {
-  __xtrace_off__ "${LINENO}"
   __print_only__message_stderr__ \
     "${special_variable_zero}" "Warning" "$1" "${2:-}"
-  __reset_xtrace__
   : "Leaving __print_only__warning_stderr__";: #>
 }
 
 
 :;: "Define functions: Group 1, Level 2" #>
 
-:   "Define function:    __error_invalid_argument__" #>
-#
-# Usage:    __error_invalid_argument__ \
+:   "Define function:    __error__invalid_argument__" #>
+# Usage:    __error__invalid_argument__ \
 #                     [option in question] [optional line number]
-#           __error_invalid_argument__ \
+#           __error__invalid_argument__ \
 #                     "${foo}"              "${LINENO}"
 #
-__error_invalid_argument__ ()
+__error__invalid_argument__ ()
 {
   __print_only__error_stderr__ "Invalid option" "$1"
   __print_only__message_stderr__ "$(
-  printf 'Try %b%s%b for more information.\n' \
-    '\x27' "${special_variable_zero} --help" '\x27'
-  )"
+      printf 'Try %b%s%b for more information.\n' \
+        '\x27' "${special_variable_zero} --help" '\x27'
+      )"
 }
 
 :   "Define function:    __exit_per_return_code_for_script__" #>
-# If the value of variable \return_code_for_script\ is non-zero, then
-# exit.
-#   Usage:
+# Usage:
+#   If the value of variable \return_code_for_script\ is non-zero,
+# then exit.
+#
 #       __exit_per_return_code_for_script__ [no arguments]
 #
 __exit_per_return_code_for_script__ ()
@@ -771,9 +798,9 @@ __input_required__ ()
 }
 
 :   "Define function:    __make_sure_variable_is_defined_properly__" #>
-# Test possible values of HOME.
-#
 # Usage:
+#   Test possible values of [variable].
+#
 #  __make_sure_variable_is_defined_properly__ \
 #          [Unexpanded variable name] [affirmative|negative|Y]
 #
@@ -922,13 +949,27 @@ do
     #>
   __xtrace_off__ "${LINENO}"
 
-  # Remove NULs and nonprintable bytes.
-  stdout_02_tr_d=$( printf '%s' "${mM}" | tr -d '\0' )
-  stdout_03_strings_n1=$(
-    printf '%s' "${stdout_02_tr_d}" | strings -n 1
-  )
+  # Remove NULs and nonprintable bytes. If \strings\ is not
+  # available, then use \tr\.
+  if __check_for_presence_of_commands__ \
+      "-pv" "Command is not in PATH" -- "strings"
+  then
+    : "t:$?:${LINENO}" #>
+    stdout_02_strings_n1=$(
+      printf '%s' "${stdout_03_tr_d}" \
+        | strings -n 1
+      )
+    output_remove_nonprintable=${stdout_02_strings_n1:=}
+  else
+    : "f:$?:${LINENO}" #>
+    stdout_03_tr_d=$(
+      printf '%s' "${mM}" \
+        | LC_ALL=C tr -c -d '[:print:]'
+      )
+    output_remove_nonprintable=${stdout_03_tr_d:=}
+  fi
 
-  if test "X${mM}" = "X${stdout_03_strings_n1}"
+  if test "X${mM}" = "X${output_remove_nonprintable}"
   then
     : "t:$?:${LINENO}" #>
   else
@@ -1027,7 +1068,7 @@ do
           if test -e "${nN}"
           then
             : "t:$?:${LINENO}" "Filename exists" #>
-            __error_invalid_argument__ "${nN}" "${LINENO}"
+            __error__invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           else
             : "f:$?:${LINENO}" "Filename DNE" #>
@@ -1064,7 +1105,8 @@ do
                 break
                 ;;
               * )
-                echo "Unreachable code"
+                __print_only__error_stderr__ \
+                    "Unreachable code" "Line:${LINENO}"
                 exit 2
                 ;;
             esac
@@ -1089,7 +1131,7 @@ do
           else
             : "f:${ec5:=$?}:${LINENO}" #>
             return_code_for_script=${ec5:=$?}
-            __error_invalid_argument__ "${nN}" "${LINENO}"
+            __error__invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           fi
 
@@ -1102,11 +1144,11 @@ do
             return_code_for_script=${ec6:=$?}
             __print_only__error_stderr__ \
               "Error received from \\pathchk -P\\" "${nN}"
-            __error_invalid_argument__ "${nN}" "${LINENO}"
+            __error__invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           fi
 
-          __error_invalid_argument__ "${nN}" "${LINENO}"
+          __error__invalid_argument__ "${nN}" "${LINENO}"
           return_code_for_script=1
         fi
         ;;
@@ -1794,6 +1836,7 @@ fi
 
 :;: "Script Variables"
 canpth=""
+fntl="(File name too long)"
 nsfod="(No such file or directory)"
   #>
   #set -x #>
@@ -1835,6 +1878,9 @@ do
 
   # Bug? is the algorithm for \dirname\ relevant here?
 
+  # Bug? Unfortunately, the outputs of \dirname .\ and \dirname ..\
+  # are the same: \.\. 
+
 
   # Requirements:
   # - \\existing directory entry\\
@@ -1842,73 +1888,56 @@ do
   unset predecessor_directory
   stdout_10_dirname=$( dirname -- "${qQ}" )
 
-  :;: "Does \\stdout_10_dirname\\ have a zero length?"
-  #   - If ID is inconclusive,
-  #     - then the process fails and errors out.
-  if test -z "${stdout_10_dirname}"
-  then
-    : "t:$?:${LINENO}" #>
-    return_code_for_script=1
-    __print_only__results__ "${qQ}" "${nsfod}" >&2
-    continue 1
-  else
-    : "f:$?:${LINENO}" #>
-  fi
-
-  :;: "Is the value of \\stdout_10_dirname\\ a single dot?"
-  # In practical terms, if \dirname\ is given the name of a FSO
-  # in the CWD, and if the string does not contain any forward
-  # slashes, then on Bash 5.3 and GNU dirname 9.11, the output is
-  # a single dot, \.\.
-  if test '.' = "${stdout_10_dirname}"
-  then
-    : "t:$?:${LINENO}" #>
-    predecessor_directory=${PWD}
-  else
-    : "f:$?:${LINENO}" #>
-  fi
-
-
-  # Bug? Unfortunately, the outputs of \dirname .\ and \dirname ..\
-  # are the same: \.\. 
-
-
-  # Unnecc. codeblock?
-  if test '..' = "${stdout_10_dirname}"
-  then
-    : "t:$?:${LINENO}" #>
-    predecessor_directory=$( dirname -- "${PWD}" )
-  else
-    : "f:$?:${LINENO}" #>
-  fi
+  :;: "Is the value of \\stdout_10_dirname\\ empty or special dots?"
+  case "${stdout_10_dirname}" in
+    "" )
+      :;: "\\stdout_10_dirname\\ has a zero length?"
+      #   - If ID is inconclusive,
+      #     - then the process fails and errors out.
+      return_code_for_script=1
+      __print_only__results__ "${qQ}" "${nsfod}" >&2
+      continue 1
+      ;;
+    # Note, special filenames dot \.\ and dot-dot \.\, technically
+    # speaking, are not symlinks.
+    "." )
+      :;: "The value of \\stdout_10_dirname\\ is a single dot"
+      # In practical terms, if \dirname\ is given the name of a FSO
+      # in the CWD, and if the string does not contain any forward
+      # slashes, then on Bash 5.3 and GNU dirname 9.11, the output is
+      # a single dot, \.\.
+      predecessor_directory=${PWD}
+      ;;
+    ".." )
+      :;: "The value of \\stdout_10_dirname\\ is a double dot"
+      predecessor_directory=$( dirname -- "${PWD}" )
+      ;;
+    /* )
+      :;: "Does \\stdout_10_dirname\\ begin with a forward slash?"
+      #   - if pathname begins with a (forward-)slash \/\,
+      #     - then the predecessor of 1st filename in the pathname is
+      #     taken to be FS root: \/\.
+      predecessor_directory=/
+      ;;
+    * )
+      :;: "The value of \\stdout_10_dirname\\ is something else"
+      #   - if pathname does not begin with a slash \/\,
+      #     - then the predecessor of 1st filename in the pathname is
+      #     taken to be either:
+      #       - \A\, the current working directory, or
+      #       - \B\, for \\certain processes\\ ...??... the directory
+      #       identified by a file descriptor. ???
+      predecessor_directory=${PWD}
+      ;;
+  esac
 
 
   # Bug, how is the \predecessor_directory\ variable of use further
   # down in this section?
 
-  
-  :;: "Does \\stdout_10_dirname\\ begin with a forward slash?"
-  #   - if pathname begins with a (forward-)slash \/\,
-  #     - then the predecessor of 1st filename in the pathname is
-  #     taken to be FS root: \/\.
-  if printf '%s\n' "${stdout_10_dirname}" | grep -E -e '^/'
-  then
-    : "t:$?:${LINENO}" #>
-    predecessor_directory=/
-  else
-    : "f:$?:${LINENO}" #>
-    #   - if pathname does not begin with a slash \/\,
-    #     - then the predecessor of 1st filename in the pathname is
-    #     taken to be either:
-    #       - \A\, the current working directory, or
-    #       - \B\, for \\certain processes\\ ...??... the directory
-    #       identified by a file descriptor. ???
-    predecessor_directory=${PWD}
-  fi
-
-
   # Bug? This codeblock testing for filename length appears to be
   # redundant.
+  
 
   :;: "Is any filenm of \\stdout_10_dirname\\ longer than NAME_MAX?"
   #   - if any pathname component, ie filename, is longer than
@@ -1920,9 +1949,7 @@ do
       | awk '$1 ~ /^NAME_MAX$/ { print $2 }'
     )
   if printf '%s\n' "${qQ}" \
-      | awk \
-          -F'/' \
-          -v "nm_max=${stdout_12_awk__val_name_max:-}" \
+      | awk -F'/' -v "nm_max=${stdout_12_awk__val_name_max:-}" \
          '{
             split($0, array)
 
@@ -1939,16 +1966,12 @@ do
   else
     : "f:$?:${LINENO}" #>
     return_code_for_script=1
-    __print_only__results__ "${qQ}" "${nsfod}" >&2
+    __print_only__results__ "${qQ}" "${fntl}" >&2
     __exit_per_return_code_for_script__
   fi
 
   :;: "If a trailing slash exists, final component must be a dir."
-  #   - if pathname contains at least one non-slash character, and
-  #   ends with one or more trailing slash characters, then the last
-  #   pathname component before the trailing slash character(s) must
-  #   be an existing directory.
-  #     - or the process fails and errors out.
+  #   - if pathname contains at least one non-slash character
   stdout_13_tr=$(
     printf '%s\n' "${qQ}" \
       | tr -d '/'
@@ -1960,6 +1983,7 @@ do
   if test 0 -lt "${stdout_14_wc_c:-}"
   then
     : "t:$?:${LINENO}" #>
+    #   and ends with one or more trailing slash characters,
     stdout_15_tr_grep=$(
       printf '%s\n' "${qQ}" \
         | tr -d '\n' \
@@ -1968,6 +1992,8 @@ do
     if test -n "${stdout_15_grep:-}"
     then
       : "t:$?:${LINENO}" #>
+      #   then the last pathname component before the trailing slash
+      #   character(s) must be an existing directory.
       if test -d "${qQ}"
       then
         : "t:$?:${LINENO}" #>
@@ -1975,44 +2001,32 @@ do
         # to a directory, then \test -d\ returns true.
       else
         : "f:$?:${LINENO}" #>
+        #     - or the process fails and errors out.
         return_code_for_script=1
         __print_only__results__ "${qQ}" "${nsfod}" >&2
         __exit_per_return_code_for_script__
       fi
-    else
-      : "f:$?:${LINENO}" #>
+    else : "f:$?:${LINENO}" #>
     fi
-  else
-    : "f:$?:${LINENO}" #>
+  else : "f:$?:${LINENO}" #>
   fi
 
-  # Note, special filenames dot \.\ and dot-dot \.\, technically
-  # speaking, are not symlinks.
+  # Buggy?
 
-
-  # Bug, the process of testing for whether a basename is either
-  # a symlink or one of dot or dot-dot is a process that should
-  # occur side-by-side, rather than, test for symlinks then test for
-  # dot-filenames.
-  #   I suppose the better question would be, do you resolve the
-  # string from the right or from the left?
-  #
-  # These next x4 codeblocks are incorrect.
-
-  # Incorrect
-  :;: "Are any of the pathname components symlinks?"
   #   - If a symbolic link is encountered during pathname resolution...
+
+  :;: "Does the pathname contain any symlinks?"
   does_pathname_contain_one_symlink=No
+  pathname=${qQ}
   while true
   do
-    if test -L "${qQ}"
+    if test -L "${pathname}"
     then
       : "t:$?:${LINENO}" #>
       does_pathname_contain_one_symlink=Yes
       break 1
     else
       : "f:$?:${LINENO}" #>
-      pathname=${qQ}
       while true
       do
         stdout_16_dirname=$( dirname -- "${pathname}" )
@@ -2049,7 +2063,7 @@ do
     : "f:$?:${LINENO}" #>
   fi
 
-  # Incorrect
+  # Incorrect?
   :;: "Are any of the pathname components \\dot\\ or \\dot-dot\\?"
   #   - If a symbolic link is encountered during pathname resolution...
   does_pathname_contain_one_dot_or_dot_dot=No
@@ -2092,7 +2106,7 @@ do
     done
   done
 
-  # Incorrect
+  # Incorrect?
   :;: "Is \\does_pathname_contain_one_dot_or_dot_dot\\ \\Yes\\?"
   #   - If a symbolic link is encountered during pathname resolution...
   if test "Yes" = "${does_pathname_contain_one_dot_or_dot_dot}"
@@ -2114,8 +2128,10 @@ do
   #       component, and
   #       - \B\, on the function being performed.
   #
-  #     ### This example, in the case of canonicalization, never
-  #     # occurrs.
+  #     ### This particular example, when dealing with only the use
+  #     # case of canonicalization, never occurrs because #3 will
+  #     # always be false.
+  #     #
   #     - If all three of these are true, then pathname resolution
   #     succeeds:
   #       - \1\, The symbolic link is the last pathname component of
