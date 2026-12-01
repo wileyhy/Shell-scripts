@@ -1948,29 +1948,33 @@ do
     printf '%s\n' "${stdout_05_getconf_a}" \
       | awk '$1 ~ /^NAME_MAX$/ { print $2 }'
     )
+  :;: "Does \\stdout_12_awk__val_name_max\\ have a non-zero length?"
   if test -n "${stdout_12_awk__val_name_max}"
   then
-    : "t:$?:${LINENO}"
+    : "t:$?:${LINENO}" "Length is non-zero"
     if printf '%s\n' "${qQ}" \
         | awk -F'/' -v "nm_max=${stdout_12_awk__val_name_max:-}" \
-         '{
-            split($0, array)
+           '{
+              split($0, array)
 
-            for(field in array) {
-              integer = length(array[field])
+              for(field in array) {
+                integer = length(array[field])
 
-              if(integer == nm_max || integer > nm_max) {
-                exit 1
+                if(integer == nm_max || integer > nm_max) {
+                  exit 1
+                }
               }
-            }
-          }'
-  then
-    : "t:$?:${LINENO}" #>
+            }'
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+      return_code_for_script=1
+      __print_only__results__ "${qQ}" "${fntl}" >&2
+      __exit_per_return_code_for_script__
+    fi
   else
-    : "f:$?:${LINENO}" #>
-    return_code_for_script=1
-    __print_only__results__ "${qQ}" "${fntl}" >&2
-    __exit_per_return_code_for_script__
+    : "f:$?:${LINENO}" "Length is zero"
   fi
 
   :;: "If a trailing slash exists, final component must be a dir."
