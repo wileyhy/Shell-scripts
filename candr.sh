@@ -1948,8 +1948,11 @@ do
     printf '%s\n' "${stdout_05_getconf_a}" \
       | awk '$1 ~ /^NAME_MAX$/ { print $2 }'
     )
-  if printf '%s\n' "${qQ}" \
-      | awk -F'/' -v "nm_max=${stdout_12_awk__val_name_max:-}" \
+  if test -n "${stdout_12_awk__val_name_max}"
+  then
+    : "t:$?:${LINENO}"
+    if printf '%s\n' "${qQ}" \
+        | awk -F'/' -v "nm_max=${stdout_12_awk__val_name_max:-}" \
          '{
             split($0, array)
 
