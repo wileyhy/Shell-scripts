@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.12.01 # Script is incomplete & unfinished.
+script_version=26.12.02 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -317,6 +317,99 @@ __check_for_function_definition__ ()
     | command -p grep -q "function"
 }
 
+:   "Define function:    __reset_xtrace__" #>
+# Usage:
+#     __reset_xtrace__  [No arguments]
+#
+__reset_xtrace__ ()
+{
+  :
+}
+
+:   "Define function:    __xtrace_off__" #>
+# Unset xtrace and prepare to restore state.
+#
+#   Usage:  __xtrace_off__ [No arguments]
+#
+__xtrace_off__ ()
+{
+  case $- in
+    *x* ) set +x
+      __reset_xtrace__ ()
+      {
+        printf '# __reset_xtrace__\n' 1>&2
+        set -x
+      }
+      ;;
+    * ) __reset_xtrace__ ()
+      { :;}
+      ;;
+  esac
+  : "Leaving __xtrace_off__";: #>
+}
+
+
+:;: "Define functions: Group 0, Level 1" #>
+
+:   "Define function:    __unset_user_functions__" #>
+#
+# Usage:
+#   __unset_user_functions__  [string]
+#   __unset_user_functions__  "${foo}"
+#
+__unset_user_functions__ ()
+{
+  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
+  if __check_for_function_definition__ "${local__name_of_function}"
+  then
+    : "t:$?:${LINENO}" #>
+    : "Yes: attempt \\unset\\ of function"
+    if command -p unset -- "${local__name_of_function}" #2>/dev/null
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+    fi
+    : "Was the function actually unset?"
+    if __check_for_function_definition__ "${local__name_of_function}"
+    then
+      : "t:$?:${LINENO}" "No, function was not unset" #>
+      :;: "Try again. Attempt \\unset -f\\ of function"
+      if command -p unset -f -- "${local__name_of_function}" #2>/dev/null
+      then
+        : "t:$?:${LINENO}" #>
+      else
+        : "f:$?:${LINENO}" #>
+      fi
+      : "Again, was the function actually unset?"
+      if __check_for_function_definition__ "${local__name_of_function}"
+      then
+        : "t:$?:${LINENO}" "No, function was not unset" #>
+        command -p printf '%s: Error: \\unset\\ and \\unset ' \
+          "$0" 1>&2
+        command -p printf '-f\\ of function failed: %s\n' \
+          "${local__name_of_function}" 1>&2
+        command -p unset local__name_of_function
+        command -p exit 1
+      else : "f:$?:${LINENO}" "Yes, function was unset" #>
+      fi
+    else : "f:$?:${LINENO}" "Yes, function was unset" #>
+    fi
+  else : "f:$?:${LINENO}" "No, function was not defined" #>
+  fi
+  command -p unset local__name_of_function
+  : "Leaving __unset_user_functions__";: #>
+}
+  #>
+  #> Debug
+  #:;: #>
+  #_unset_user_functions__ "__reset_xtrace__" #>
+  #type __reset_xtrace__ #>
+  #exit "${LINENO}" #>
+
+
+:;: "Define functions: Group 0, Level 2" #>
+
 :   "Define function:    __check_for_presence_of_commands__" #>
 #
 # Usage:
@@ -382,71 +475,6 @@ __check_for_presence_of_commands__ ()
   return "${return_code_for_script}"
 }
 
-:   "Define function:    __reset_xtrace__" #>
-# Usage:
-#     __reset_xtrace__  [No arguments]
-#
-__reset_xtrace__ ()
-{
-  :
-}
-
-:   "Define function:    __unset_user_functions__" #>
-#
-# Usage:
-#   __unset_user_functions__  [string]
-#   __unset_user_functions__  "${foo}"
-#
-__unset_user_functions__ ()
-{
-  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
-  if __check_for_function_definition__ "${local__name_of_function}"
-  then
-    : "t:$?:${LINENO}" #>
-    : "Yes: attempt \\unset\\ of function"
-    if command -p unset -- "${local__name_of_function}" #2>/dev/null
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-    fi
-    : "Was the function actually unset?"
-    if __check_for_function_definition__ "${local__name_of_function}"
-    then
-      : "t:$?:${LINENO}" "No, function was not unset" #>
-      :;: "Try again. Attempt \\unset -f\\ of function"
-      if command -p unset -f -- "${local__name_of_function}" #2>/dev/null
-      then
-        : "t:$?:${LINENO}" #>
-      else
-        : "f:$?:${LINENO}" #>
-      fi
-      : "Again, was the function actually unset?"
-      if __check_for_function_definition__ "${local__name_of_function}"
-      then
-        : "t:$?:${LINENO}" "No, function was not unset" #>
-        command -p printf '%s: Error: \\unset\\ and \\unset ' \
-          "$0" 1>&2
-        command -p printf '-f\\ of function failed: %s\n' \
-          "${local__name_of_function}" 1>&2
-        command -p unset local__name_of_function
-        command -p exit 1
-      else : "f:$?:${LINENO}" "Yes, function was unset" #>
-      fi
-    else : "f:$?:${LINENO}" "Yes, function was unset" #>
-    fi
-  else : "f:$?:${LINENO}" "No, function was not defined" #>
-  fi
-  command -p unset local__name_of_function
-  : "Leaving __unset_user_functions__";: #>
-}
-  #>
-  #> Debug
-  #:;: #>
-  #_unset_user_functions__ "__reset_xtrace__" #>
-  #type __reset_xtrace__ #>
-  #exit "${LINENO}" #>
-  # __print_only__notice_stderr__ "Exiting"
   # __print_only__error_stderr__ "Input contains one or more non-printable strings"
   # __print_only__warning_stderr__ "Command failed" "hash -r"
   # __print_only__notice_stderr__ "Value of PATH" "${PATH}"
@@ -456,28 +484,6 @@ __unset_user_functions__ ()
   # __check_for_variable_assignment__ PATH #>
   # __check_for_variable_assignment__ TTY #>
   #exit "${LINENO}" #>
-
-:   "Define function:    __xtrace_off__" #>
-# Unset xtrace and prepare to restore state.
-#
-#   Usage:  __xtrace_off__ [No arguments]
-#
-__xtrace_off__ ()
-{
-  case $- in
-    *x* ) set +x
-      __reset_xtrace__ ()
-      {
-        printf '# __reset_xtrace__\n' 1>&2
-        set -x
-      }
-      ;;
-    * ) __reset_xtrace__ ()
-      { :;}
-      ;;
-  esac
-  : "Leaving __xtrace_off__";: #>
-}
 
 
 :;: "Commands"
@@ -701,7 +707,25 @@ __print_only__message_stderr__ ()
   : "Leaving __print_only__message_stderr__";: #>
 }
 
+
 :;: "Define functions: Group 1, Level 1" #>
+
+:   "Define function:    __input_required__" #>
+# Usage:    __input_required__ "$@"
+#
+__input_required__ ()
+{
+  if test 0 -lt "$#"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+    __print_only__message_stderr__ "$0" "Input required"
+    printf '%s\n' "${usage_msg:?}"
+    exit 1
+  fi
+  : "Leaving __input_required__";: #>
+}
 
 :   "Define function:    __print_only__error_stderr__" #>
 # Usage:
@@ -709,7 +733,7 @@ __print_only__message_stderr__ ()
 #        __print_only__error_stderr__   "Zero length input" \
 #                                    (Later inputs can be omitted)
 #
-__print_only__error_stderr__   ()
+__print_only__error_stderr__  ()
 {
   __print_only__message_stderr__ \
     "${special_variable_zero}" "Error"   "$1" "${2:-}"
@@ -743,21 +767,6 @@ __print_only__warning_stderr__ ()
 
 :;: "Define functions: Group 1, Level 2" #>
 
-:   "Define function:    __error__invalid_argument__" #>
-# Usage:    __error__invalid_argument__ \
-#                     [option in question] [optional line number]
-#           __error__invalid_argument__ \
-#                     "${foo}"              "${LINENO}"
-#
-__error__invalid_argument__ ()
-{
-  __print_only__error_stderr__ "Invalid option" "$1"
-  __print_only__message_stderr__ "$(
-      printf 'Try %b%s%b for more information.\n' \
-        '\x27' "${special_variable_zero} --help" '\x27'
-      )"
-}
-
 :   "Define function:    __exit_per_return_code_for_script__" #>
 # Usage:
 #   If the value of variable \return_code_for_script\ is non-zero,
@@ -778,23 +787,6 @@ __exit_per_return_code_for_script__ ()
     exit "${return_code_for_script}"
   fi
   : "Leaving __exit_per_return_code_for_script__";: #>
-}
-
-:   "Define function:    __input_required__" #>
-# Usage:    __input_required__ "$@"
-#
-__input_required__ ()
-{
-  if test 0 -lt "$#"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-    __print_only__message_stderr__ "$0" "Input required"
-    printf '%s\n' "${usage_msg:?}"
-    exit 1
-  fi
-  : "Leaving __input_required__";: #>
 }
 
 :   "Define function:    __make_sure_variable_is_defined_properly__" #>
@@ -863,6 +855,21 @@ __make_sure_variable_is_defined_properly__ ()
     global__assign_variable="Y__$1"
   fi
   : "Leaving __make_sure_variable_is_defined_properly__'";: #>
+}
+
+:   "Define function:    __print_only__error_invalid_argument__" #>
+# Usage:    __print_only__error_invalid_argument__ \
+#                     [option in question] [optional line number]
+#           __print_only__error_invalid_argument__ \
+#                     "${foo}"              "${LINENO}"
+#
+__print_only__error_invalid_argument__ ()
+{
+  __print_only__error_stderr__ "Invalid argument" "$1"
+  __print_only__message_stderr__ "$(
+      printf 'Try %b%s%b for more information.\n' \
+        '\x27' "${special_variable_zero} --help" '\x27'
+      )"
 }
 
 :   "Define function:    __print_only__results__" #>
@@ -1068,7 +1075,7 @@ do
           if test -e "${nN}"
           then
             : "t:$?:${LINENO}" "Filename exists" #>
-            __error__invalid_argument__ "${nN}" "${LINENO}"
+            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           else
             : "f:$?:${LINENO}" "Filename DNE" #>
@@ -1131,7 +1138,7 @@ do
           else
             : "f:${ec5:=$?}:${LINENO}" #>
             return_code_for_script=${ec5:=$?}
-            __error__invalid_argument__ "${nN}" "${LINENO}"
+            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           fi
 
@@ -1144,11 +1151,11 @@ do
             return_code_for_script=${ec6:=$?}
             __print_only__error_stderr__ \
               "Error received from \\pathchk -P\\" "${nN}"
-            __error__invalid_argument__ "${nN}" "${LINENO}"
+            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
             return_code_for_script=1
           fi
 
-          __error__invalid_argument__ "${nN}" "${LINENO}"
+          __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
           return_code_for_script=1
         fi
         ;;
