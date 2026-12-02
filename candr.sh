@@ -30,7 +30,7 @@ script_version=26.12.02 # Script is incomplete & unfinished.
 
 #  Notes:
 #   - This script
-#     - Variable \cmd_str_*\ is defined as a particular invocation
+#     - Variable \cmd_str_..\ is defined as a particular invocation
 #     so that (a) command execution and (b) the various related
 #     messages can all use or reference the precise same command
 #     string.
