@@ -10,8 +10,9 @@ candr.sh
   - Incomplete and unfinished.
 
 fake-prng.sh
-  - Generates random-ish strings for creating unique filenames.
+  - Generates a seven digit integer for creating unique-ish filenames.
   - Written in Bash.
+  - This script is not by any means at all whatsoever cryptographically secure.
 
 verify-finnix.sh
   - Verify downloaded .iso file(s) for the Linux distribution Finnix.
