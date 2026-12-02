@@ -1,3 +1,9 @@
 ## Shell scripts
 
-help-alias.sh -- Also prints the help topics alone, without any descriptions of CLI arguments.
+benchmark-hashing-programs.sh 
+
+candr.sh - Canonicalize directory pathnames using POSIX 2008 \sh\; incomplete and unfinished.
+
+fake-prng.sh
+
+verify-finnix.sh
