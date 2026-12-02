@@ -2,7 +2,7 @@
 
 benchmark-hashing-programs.sh
   - Compare hash speeds at nanoseconds per byte, averaged over thousands of iterations. 
-  - Intended to be run on Bash, Busybox \ash\\, Ksh, POSIX 2024 \sh\\, and Yash.
+  - Intended to be run on Bash, Busybox \ash\\, Ksh93, Mksh, POSIX 2024 \sh\\, and Yash.
   - Script fails under Dash, Oksh and Zsh.
 
 candr.sh
