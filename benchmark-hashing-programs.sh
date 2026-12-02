@@ -14,13 +14,14 @@
 # would be to include Dash, Zsh and Oksh.
 #
 #
-# List of tested distros and shells, 02 December 2026:
-#   Fedora 45
-#     bash-5.3.15-2.fc45.x86_64
-#     busybox-1.38.0-1.fc45.x86_64 (ie, \ash\)
-#     ksh-1.0.10-10.fc45.x86_64 (ie, \ksh93\)
-#     mksh-59c-16.fc45.x86_64
-#     yash-2.61-2.fc45.x86_64
+# List of tested distros and shells:
+#   2026-12-02:
+#     Fedora 45:
+#       bash-5.3.15-2.fc45.x86_64
+#       busybox-1.38.0-1.fc45.x86_64 (ie, \ash\)
+#       ksh-1.0.10-10.fc45.x86_64 (ie, \ksh93\)
+#       mksh-59c-16.fc45.x86_64
+#       yash-2.61-2.fc45.x86_64
 #
 #
 # HASH PROGRAMS   # DIGEST-LENGTH
