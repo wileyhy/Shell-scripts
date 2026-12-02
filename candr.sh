@@ -314,7 +314,7 @@ command -p unset \
 __check_for_function_definition__ ()
 {
   command -p type "$1" \
-    | command -p grep "function" >/dev/null
+    | command -p grep -q "function"
 }
 
 :   "Define function:    __check_for_presence_of_commands__" #>
