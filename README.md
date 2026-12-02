@@ -2,7 +2,7 @@
 
 benchmark-hashing-programs.sh
   - Compare hash speeds at nanoseconds per byte, averaged over thousands of iterations. 
-  - Intended to be run on Bash, Busybox \sh\\, Dash, Ksh, POSIX \sh\\, Yash and Zsh.
+  - Intended to be run on Bash, Busybox \sh\\, Dash, Ksh, POSIX \sh\\, and Yash.
 
 candr.sh
   - Canonicalize directory pathnames.
