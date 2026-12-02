@@ -9,20 +9,18 @@
 # Compare hash speeds at nanoseconds per byte, averaged over
 # some thousands of iterations.
 #
-# This script is intended to be run on bash, POSIX sh, ksh, dash and
-# busybox sh.
+# This script is intended to be run on Bash, Busybox \ash\, Ksh93,
+# Mksh, POSIX 2024 \sh\, and Yash. The goal of any further efforts
+# would be to include Dash, Zsh and Oksh.
 #
 #
-# List of tested distros and shells:
-#   Fedora 44
-#     bash-5.3.9-3.fc44.x86_64
-#     busybox-1.37.0-7.fc44.x86_64
-#     dash-0.5.13.1-3.fc44.x86_64
-#     ksh-1.0.10-8.fc44.x86_64
-#     mksh-59c-15.fc44.x86_64
-#     oksh-7.9-1.fc44.x86_64
-#     yash-2.61-1.fc44.x86_64
-#     zsh-5.9-21.fc44.x86_64
+# List of tested distros and shells, 02 December 2026:
+#   Fedora 45
+#     bash-5.3.15-2.fc45.x86_64
+#     busybox-1.38.0-1.fc45.x86_64 (ie, \ash\)
+#     ksh-1.0.10-10.fc45.x86_64 (ie, \ksh93\)
+#     mksh-59c-16.fc45.x86_64
+#     yash-2.61-2.fc45.x86_64
 #
 #
 # HASH PROGRAMS   # DIGEST-LENGTH
