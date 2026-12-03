@@ -10,9 +10,8 @@ candr.sh
   - Written in POSIX 2008 \sh\\.
   - Incomplete and unfinished.
 
-fake-prng.sh
+fake-prng.bash
   - Generates a seven digit integer for creating unique-ish filenames.
-  - Written in Bash.
   - This script is not by any means at all whatsoever cryptographically secure.
 
 verify-finnix.sh
