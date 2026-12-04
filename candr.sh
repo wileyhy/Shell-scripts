@@ -34,7 +34,7 @@ script_version=26.12.02 # Script is incomplete & unfinished.
 #     so that (a) command execution and (b) the various related
 #     messages can all use or reference the precise same command
 #     string.
-#     - Re variables \function_variable__one\ and similar: these are
+#     - Re variables \local__one\ and similar: these are
 #     global variables.
 #     - Re why filenames beginning with a hyphen are by default
 #     disallowed in this script, see Posix \08, General Concepts
@@ -243,14 +243,14 @@ fi
 #    specified by Posix in \08.
 POSIXLY_CORRECT=Yes
 LC_ALL=C
-if PATH="$( command -p getconf PATH ):${PATH}"
+if PATH="$( getconf PATH ):${PATH}"
 then
   : "t:$?:${LINENO}" #>
 else
   : "f:$?:${LINENO}" #>
-  command -p printf '%s: Notice: Assignment to variable failed: %s\n' \
+  printf '%s: Notice: Assignment to variable failed: %s\n' \
     "$0" "PATH" 1>&2
-  command -p printf '%s: Value of variable %s: <%s>\n' \
+  printf '%s: Value of variable %s: <%s>\n' \
     "$0" "PATH" "${PATH}" 1>&2
 fi
   #>
@@ -259,24 +259,19 @@ fi
 
 
 :;: "Settings"
-
-  # Bug, how to restore previous settings?
-
-old_hyphen=$-
-command -p set -a
-command -p set -e
-command -p set -f # Disable pathname expansion
-command -p set -u
-#command -p set -x
-command -p set -C
+set -a
+set -e
+set -f # Disable pathname expansion
+set -u
+#set -x
+set -C
 
 
 
 :;: "Bootstrap Variables"
-command -p unset LD_PRELOAD
-global__yn__output_verbose_on=N
+unset LD_PRELOAD
+global__yn__output_verbose_on=No
 return_code_for_script=0
-special_variable_zero=${0#./}
 special_variable_zero=${0##*/}
 stdout_05_getconf_a=$( getconf -a )
 usage_msg="
@@ -291,10 +286,10 @@ usage_msg="
     --                End of options; allow inputs which begin with 
                       hyphens.
 "
-yn__allow_input_strings_to_begin_with_hyphens=N
-yn__print_only__value_of_path=N
+yn__allow_input_strings_to_begin_with_hyphens=No
+yn__print_only__value_of_path=No
 # These variables are in use locally.
-command -p unset \
+unset \
   lL mM nN oO pP qQ \
   ec0 ec1 ec2 ec3 ec4 ec5 ec6
   #>
@@ -313,18 +308,15 @@ command -p unset \
 #
 __check_for_function_definition__ ()
 {
-  command -p type "$1" \
-    | command -p grep -q "function"
+  type "$1" \
+    | grep -q "function"
 }
 
 :   "Define function:    __reset_xtrace__" #>
 # Usage:
 #     __reset_xtrace__  [No arguments]
 #
-__reset_xtrace__ ()
-{
-  :
-}
+__reset_xtrace__ () { :; }
 
 :   "Define function:    __xtrace_off__" #>
 # Unset xtrace and prepare to restore state.
@@ -364,7 +356,7 @@ __unset_user_functions__ ()
   then
     : "t:$?:${LINENO}" #>
     : "Yes: attempt \\unset\\ of function"
-    if command -p unset -- "${local__name_of_function}" #2>/dev/null
+    if unset -- "${local__name_of_function}" #2>/dev/null
     then
       : "t:$?:${LINENO}" #>
     else
@@ -375,7 +367,7 @@ __unset_user_functions__ ()
     then
       : "t:$?:${LINENO}" "No, function was not unset" #>
       :;: "Try again. Attempt \\unset -f\\ of function"
-      if command -p unset -f -- "${local__name_of_function}" #2>/dev/null
+      if unset -f -- "${local__name_of_function}" #2>/dev/null
       then
         : "t:$?:${LINENO}" #>
       else
@@ -385,19 +377,18 @@ __unset_user_functions__ ()
       if __check_for_function_definition__ "${local__name_of_function}"
       then
         : "t:$?:${LINENO}" "No, function was not unset" #>
-        command -p printf '%s: Error: \\unset\\ and \\unset ' \
-          "$0" 1>&2
-        command -p printf '-f\\ of function failed: %s\n' \
-          "${local__name_of_function}" 1>&2
-        command -p unset local__name_of_function
-        command -p exit 1
+        # Note, one message split across two \printf\ commands.
+        printf '%s: Error: \\unset\\ and \\unset -f\\ ' \
+            "$0" 1>&2
+          printf 'of function failed: %s\n' \
+            "${local__name_of_function}" 1>&2
+        exit 1
       else : "f:$?:${LINENO}" "Yes, function was unset" #>
       fi
     else : "f:$?:${LINENO}" "Yes, function was unset" #>
     fi
   else : "f:$?:${LINENO}" "No, function was not defined" #>
   fi
-  command -p unset local__name_of_function
   : "Leaving __unset_user_functions__";: #>
 }
   #>
@@ -430,7 +421,7 @@ __unset_user_functions__ ()
 __check_for_presence_of_commands__ ()
 {
   :;: "A minimum of four inputs are required"
-  if command -p test $# -gt 3
+  if test $# -gt 3
   then
     : "t:$?:${LINENO}" #>
     # These variables are named \local__\ but they actually are
@@ -438,19 +429,19 @@ __check_for_presence_of_commands__ ()
     local__option_for_command=$1
     local__text_for_print_notice=$2
     :;: "Third input must be a double-hyphen"
-    if command -p test "--" = "$3"
+    if test "--" = "$3"
     then
       : "t:$?:${LINENO}" #>
     else
       : "f:$?:${LINENO}" #>
-      command -p printf 'Error, positional parameters\n'
-      command -p exit "${LINENO}"
+      printf 'Error, positional parameters\n'
+      exit "${LINENO}"
     fi
-    command -p shift 3
+    shift 3
   else
     : "f:$?:${LINENO}" #>
-    command -p printf 'Error, positional parameters\n'
-    command -p exit "${LINENO}"
+    printf 'Error, positional parameters\n'
+    exit "${LINENO}"
   fi
   :;: "Loop on the remainder of positional parameters"
   for lL
@@ -462,13 +453,13 @@ __check_for_presence_of_commands__ ()
     else
       : "f:${ec1:=$?}:${LINENO}" #>
       return_code_for_script=${ec1:=$?}
-      yn__print_only__value_of_path=Y
-      command -p printf '%s: %s: %s\n' \
+      yn__print_only__value_of_path=Yes
+      printf '%s: %s: %s\n' \
         "$0" "${local__text_for_print_notice}" "${lL}" 1>&2
     fi
     __unset_user_functions__ "${lL}"
   done
-  command -p unset \
+  unset \
     local__option_for_command \
     local__text_for_print_notice
   : "Leaving __check_for_presence_of_commands__";: #>
@@ -484,117 +475,6 @@ __check_for_presence_of_commands__ ()
   # __check_for_variable_assignment__ PATH #>
   # __check_for_variable_assignment__ TTY #>
   #exit "${LINENO}" #>
-
-
-:;: "Commands"
-#
-# Remove the hash table, so that PATH lookups are forced and
-# therefore current. Posix \08 recommends \PATH=${PATH}\ in spec.
-# on \hash\.
-  #>
-  #> Script Testing:
-  #readonly PATH #>
-  #set +e #>
-  #enable -n hash #>
-
-# shellcheck disable=SC2269
-if command -v hash >/dev/null 2>&1
-then
-  : "t:$?:${LINENO}" #>
-  stdout_00_hash=$( command -p hash )
-  if command -p test -n "${stdout_00_hash}"
-  then
-    : "t:$?:${LINENO}" #>
-    #+ Workaround for errexit; informative in xtrace.
-    if command -p hash -r
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-    fi
-    stdout_01_hash=$( command -p hash )
-    if command -p test -n "${stdout_01_hash}"
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-      command -p printf '%s: %s: %s\n' \
-        "$0" "Command failed." "\\hash -r\\" 1>&2
-      PATH=${PATH}
-    fi
-  else : "f:$?:${LINENO}" #>
-  fi
-else
-  : "f:$?:${LINENO}" #>
-  PATH=${PATH}
-fi
-
-# If xtrace is on, turn it off.
-__xtrace_off__ "${LINENO}"
-  #>
-  #> Script Testing:
-  #enable -n break #>
-  #codeblocks #>
-  #cd(){ echo foo;} #>
-
-
-# Utilities
-__check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
-  "awk" \
-  "cd" \
-  "command" \
-  "dirname" \
-  "env" \
-  "file" \
-  "find" \
-  "getconf" \
-  "grep" \
-  "id" \
-  "logname" \
-  "pathchk" \
-  "printf" \
-  "pwd" \
-  "sed" \
-  "sh" \
-  "test" \
-  "true" \
-  "type" \
-  "unalias"
-
-# Built-ins: Special and Regular
-#  - Special Built-ins per Posix \08 -- break : continue . eval exec
-#  exit export readonly return set shift times trap unset
-#  - Names of Special Built-ins cannot be used as names of functions
-#  (ie, \unset\), per testing with Bash in \--posix\ mode.
-__check_for_presence_of_commands__ "-v" "Built-in not available" -- \
-  "break" \
-  ":" \
-  "continue" \
-  "." \
-  "eval" \
-  "exec" \
-  "exit" \
-  "export" \
-  "readonly" \
-  "return" \
-  "set" \
-  "shift" \
-  "times" \
-  "trap" \
-  "unset"
-
-# If xtrace was on, restore it.
-__reset_xtrace__
-
-:;: "Print the value of PATH if necessary."
-if test "Y" = "${yn__print_only__value_of_path}"
-then
-  : "t:$?:${LINENO}" #>
-  command -p printf '%s: Notice: Value of PATH: <%s>\n' \
-    "$0" "${PATH}" 1>&2
-else : "f:$?${LINENO}" #>
-fi
-
 
 
 :;: "Define functions: Group 1, Level 0" #>
@@ -650,10 +530,10 @@ __print_only__message_stderr__ ()
   # parameters.
   __xtrace_off__ "${LINENO}"
   unset \
-    function_variable__one \
-    function_variable__two \
-    function_variable__three \
-    function_variable__four
+    local__one \
+    local__two \
+    local__three \
+    local__four
 
   while true
   do
@@ -661,7 +541,7 @@ __print_only__message_stderr__ ()
     if test -n "${4:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__four=$( printf ': %b%s%b' '\x27' "$4" '\x27' )
+      local__four=$( printf ': %b%s%b' '\x27' "$4" '\x27' )
     else : "f:$?:${LINENO}" #>
       #> Do not break the loop yet.
     fi
@@ -669,7 +549,7 @@ __print_only__message_stderr__ ()
     if test -n "${1:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__one=${1}
+      local__one=${1}
     else
       : "f:$?:${LINENO}" #>
       break
@@ -678,7 +558,7 @@ __print_only__message_stderr__ ()
     if test -n "${2:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__two=": $2"
+      local__two=": $2"
     else
       : "f:$?:${LINENO}" #>
       break
@@ -687,7 +567,7 @@ __print_only__message_stderr__ ()
     if test -n "${3:-}"
     then
       : "t:$?:${LINENO}" #>
-      function_variable__three=": $3"
+      local__three=": $3"
     else
       : "f:$?:${LINENO}" #>
       break
@@ -698,10 +578,10 @@ __print_only__message_stderr__ ()
 
   # Print
   printf '%s%s%s%s\n' 1>&2 \
-    "${function_variable__one:-}" \
-    "${function_variable__two:-}" \
-    "${function_variable__three:-}" \
-    "${function_variable__four:-}"
+    "${local__one:-}" \
+    "${local__two:-}" \
+    "${local__three:-}" \
+    "${local__four:-}"
 
   __reset_xtrace__
   : "Leaving __print_only__message_stderr__";: #>
@@ -783,7 +663,7 @@ __exit_per_return_code_for_script__ ()
     : "t:$?:${LINENO}" #>
   else
     : "f:$?:${LINENO}" #>
-    __print_only__notice_stderr__ "Exiting"
+    #__print_only__notice_stderr__ "Exiting"
     exit "${return_code_for_script}"
   fi
   : "Leaving __exit_per_return_code_for_script__";: #>
@@ -810,12 +690,16 @@ __exit_per_return_code_for_script__ ()
 #>
 #>    values            # tests       change variable?
 #>    ####################################################
-#>    Y               # failed      do change
+#>    Y                 # failed      do change
 #>    affirmative       # passed      do change
 #>    negative          # passed      do not change
 #>
+#>  In the script as it is, \global__assign_variable\ is a 
+#>  necessary parameter.
+#>  
 __make_sure_variable_is_defined_properly__ ()
 {
+  unset global__assign_variable
   if __check_for_variable_assignment__ "$1"
   then
     : "t:$?:${LINENO}" #>
@@ -876,10 +760,12 @@ __print_only__error_invalid_argument__ ()
 # Usage:  __print_only__results__ [Script input] \
 #                                   [${canpth}|${nsfod}] \
 #                                              [optional redirection]
-# Usage:  __print_only__results__ "${qQ}" "${nsfod}" >&2
-#                                      ^redirect output to STDERR
-# Usage:  __print_only__results__ "${qQ}" "${canpth}"
-#                                      ^normal output to STDOUT
+# Usage:  __print_only__results__ "${qQ}" \
+#                                       "${nsfod}" >&2
+#                                                 ^redirect to STDERR
+# Usage:  __print_only__results__ "${qQ}" \
+#                                       "${canpth}"
+#                                            ^normal output to STDOUT
 # shellcheck disable=SC2329
 __print_only__results__ ()
 {
@@ -900,17 +786,17 @@ __print_only__results__ ()
     : "t:$?:${LINENO}" #>
   else
     : "f:$?:${LINENO}" #>
-    global__yn__output_verbose_on=Y
+    global__yn__output_verbose_on=Yes
   fi
 
   :;: "\\case\\ on \\global__yn__output_verbose_on\\"
   case "${global__yn__output_verbose_on}" in
-    Y )
+    [Yy]* )
       : "\\case\\ branch: \\Y\\" #>
       printf '%s: %b%s%b -> %s\n' \
         "${special_variable_zero}" "\x27" "$1" "\x27" "$2"
       ;;
-    N )
+    [Nn]* )
       : "\\case\\ branch: \\N\\" #>
       printf '%s\n' "$2"
       ;;
@@ -930,6 +816,117 @@ __print_only__results__ ()
   #> Script Testing
   # __input_required__ "$@" #>
   #exit "${LINENO}" #>
+
+
+:;: "Commands"
+#
+# Remove the hash table, so that PATH lookups are forced and
+# therefore current. Posix \08 recommends \PATH=${PATH}\ in spec.
+# on \hash\.
+  #>
+  #> Script Testing:
+  #readonly PATH #>
+  #set +e #>
+  #enable -n hash #>
+
+# shellcheck disable=SC2269
+if command -v hash >/dev/null 2>&1
+then
+  : "t:$?:${LINENO}" #>
+  stdout_00_hash=$( hash )
+  if test -n "${stdout_00_hash}"
+  then
+    : "t:$?:${LINENO}" #>
+    #+ Workaround for errexit; informative in xtrace.
+    if hash -r
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+    fi
+    stdout_01_hash=$( hash )
+    if test -n "${stdout_01_hash}"
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+      printf '%s: %s: %s\n' \
+        "$0" "Command failed." "\\hash -r\\" 1>&2
+      PATH=${PATH}
+    fi
+  else : "f:$?:${LINENO}" #>
+  fi
+else
+  : "f:$?:${LINENO}" #>
+  PATH=${PATH}
+fi
+
+# If xtrace is on, turn it off.
+__xtrace_off__ "${LINENO}"
+  #>
+  #> Script Testing:
+  #enable -n break #>
+  #codeblocks #>
+  #cd(){ echo foo;} #>
+
+
+# Utilities
+__check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
+  "awk" \
+  "cd" \
+  "command" \
+  "dirname" \
+  "env" \
+  "file" \
+  "find" \
+  "getconf" \
+  "grep" \
+  "id" \
+  "logname" \
+  "pathchk" \
+  "printf" \
+  "pwd" \
+  "sed" \
+  "sh" \
+  "test" \
+  "true" \
+  "type" \
+  "unalias"
+
+# Built-ins: Special and Regular
+#  - Special Built-ins per Posix \08 -- break : continue . eval exec
+#  exit export readonly return set shift times trap unset
+#  - Names of Special Built-ins cannot be used as names of functions
+#  (ie, \unset\), per testing with Bash in \--posix\ mode.
+__check_for_presence_of_commands__ "-v" "Built-in not available" -- \
+  "break" \
+  ":" \
+  "continue" \
+  "." \
+  "eval" \
+  "exec" \
+  "exit" \
+  "export" \
+  "readonly" \
+  "return" \
+  "set" \
+  "shift" \
+  "times" \
+  "trap" \
+  "unset"
+
+# If xtrace was on, restore it.
+__reset_xtrace__
+
+:;: "Print the value of PATH if necessary."
+if test "Yes" = "${yn__print_only__value_of_path}"
+then
+  : "t:$?:${LINENO}" #>
+  printf '%s: Notice: Value of PATH: <%s>\n' \
+    "$0" "${PATH}" 1>&2
+else : "f:$?${LINENO}" #>
+fi
+
 
 
 # If any of the commands were missing, then exit.
@@ -963,7 +960,7 @@ do
   then
     : "t:$?:${LINENO}" #>
     stdout_02_strings_n1=$(
-      printf '%s' "${stdout_03_tr_d}" \
+      printf '%s' "${mM}" \
         | strings -n 1
       )
     output_remove_nonprintable=${stdout_02_strings_n1:=}
@@ -1019,9 +1016,7 @@ do
   else
     : "f:${ec4:=$?}:${LINENO}" #>
     return_code_for_script=${ec4:=$?}
-    
-    __print_only__error_stderr__ \
-      "Error received from \\pathchk [no args]\\" "${mM}"
+    __print_only__error_stderr__ "\\pathchk [no args]\\" "${mM}"
 
     # Print the values of the relevant variables.
     __print_only__notice_stderr__ "Values of relevant system parameters"
@@ -1041,7 +1036,8 @@ __exit_per_return_code_for_script__
 :;: "Parse input"
   #>
   #> Script Testing:
-  #set -x #>
+  set -x #>
+  : exit "${LINENO}" #>
   #set -- #>
   #set -- a b c #>
   #set -- a b c; shift 4 #> Error: "shift count out of range"
@@ -1056,7 +1052,8 @@ __input_required__ "$@"
 : "\\case\\ on positional paramters of the script"
 for nN
 do
-  :;: "Test \\return_code_for_script\\" #>
+  :;: "Test \\return_code_for_script\\" #> 
+  # In case the script\s structure is changed.
   if test 0 -eq "${return_code_for_script}"
   then
     : "t:$?:${LINENO}" #>
@@ -1064,7 +1061,7 @@ do
       --* | -[Vbhv\?]* )
         : "\\case\\ branch: double hyphen and option strings" #>
         :;: "Test \\yn__allow_input_strings_to_begin_with_hyphens\\" #>
-        if test "Y" = "${yn__allow_input_strings_to_begin_with_hyphens}"
+        if test "Yes" = "${yn__allow_input_strings_to_begin_with_hyphens}"
         then
           : "t:$?:${LINENO}" #>
           : "Filenames beginning with hyphens are allowed" #>
@@ -1075,14 +1072,14 @@ do
           if test -e "${nN}"
           then
             : "t:$?:${LINENO}" "Filename exists" #>
-            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
+            __print_only__error_invalid_argument__ "${nN}" #"${LINENO}"
             return_code_for_script=1
           else
             : "f:$?:${LINENO}" "Filename DNE" #>
             case "${nN}" in
               --brief | --b* | -b )
                 : "\\case\\ branch: --brief" #>
-                global__yn__output_verbose_on=N
+                global__yn__output_verbose_on=No
                 shift
                 continue
                 ;;
@@ -1094,7 +1091,7 @@ do
                 ;;
               --verbose | --verb* | -v )
                 : "\\case\\ branch: --verbose" #>
-                global__yn__output_verbose_on=Y
+                global__yn__output_verbose_on=Yes
                 shift
                 continue
                 ;;
@@ -1107,7 +1104,7 @@ do
                 ;;
               -- )
                 : "\\case\\ branch: end-of-options string" #>
-                yn__allow_input_strings_to_begin_with_hyphens=Y
+                yn__allow_input_strings_to_begin_with_hyphens=Yes
                 shift
                 break
                 ;;
@@ -1120,25 +1117,31 @@ do
           fi
         fi
         ;;
-      -* )
+      -* | *-* )
         : "\\case\\ branch: single hyphen" #>
         :;: "Test \\yn__allow_input_strings_to_begin_with_hyphens\\" #>
-        if test "Y" = "${yn__allow_input_strings_to_begin_with_hyphens}"
+        if test "Yes" = "${yn__allow_input_strings_to_begin_with_hyphens}"
         then
           : "t:$?:${LINENO}" #>
           break
         else
           : "f:$?:${LINENO}" #>
 
+          # Question: are \cut -c\ and \pathchk -P\ complimentary or
+          # redundant in this case?
+
           # Filenames beginning with a hyphen are disallowed, part 1\2.
-          stdout_04_cut=$( printf '%s' "${nN}" | cut -c 1 )
+          stdout_04_cut=$(
+            printf '%s' "${nN}" \
+              | cut -c 1
+            )
           if test "-" != "${stdout_04_cut}"
           then
             : "t:$?:${LINENO}" #>
           else
             : "f:${ec5:=$?}:${LINENO}" #>
             return_code_for_script=${ec5:=$?}
-            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
+            __print_only__error_invalid_argument__ "\\cut -c1\\" #"${LINENO}"
             return_code_for_script=1
           fi
 
@@ -1149,14 +1152,10 @@ do
           else
             : "f:${ec6:=$?}:${LINENO}" #>
             return_code_for_script=${ec6:=$?}
-            __print_only__error_stderr__ \
-              "Error received from \\pathchk -P\\" "${nN}"
-            __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
+            #__print_only__error_stderr__ "\\pathchk -P\\" "${nN}"
+            __print_only__error_invalid_argument__ "\\pathchk -P\\" #"${LINENO}"
             return_code_for_script=1
           fi
-
-          __print_only__error_invalid_argument__ "${nN}" "${LINENO}"
-          return_code_for_script=1
         fi
         ;;
       * )
@@ -1178,7 +1177,7 @@ __input_required__ "$@"
   #>
   #: "global__yn__output_verbose_on: ${global__yn__output_verbose_on}" #>
   #set -x #>
-  #: exit "${LINENO}" #>
+  #exit "${LINENO}" #>
   #set +x #>
 
 
@@ -1287,7 +1286,7 @@ fi
 :;: "Unset Environment Variables"
   #>
   #> Script Testing:
-  #POSIXLY_CORRECT=Y #>
+  #POSIXLY_CORRECT=Yes #>
   #LD_PRELOAD=foo #>
   #pP=LD_PRELOAD #>
   #set | grep -E "^${pP}=.+"; echo $? #>
@@ -1390,7 +1389,7 @@ then
   : "t:$?:${LINENO}" #>
 else
   : "f:0:${LINENO}" #>
-  global__assign_variable=N
+  global__assign_variable=No
 
   # Bug, is \global__assign_variable\ extraneous?
 
@@ -1401,8 +1400,6 @@ else
   #   Possible values for \alter_value__home_original\ are:
   #   - negative__HOME, or
   #   - Y__HOME
-  #
-  unset global__assign_variable
     #>
     #set -x #>
     : exit "${LINENO}" #>
@@ -1412,8 +1409,6 @@ else
   #   the LOGNAME environment variable because environment changes
   #   could produce erroneous results.\\
   #   - Therefore, use \logname\.
-  #
-  # Question, These commands produce different results. Why? `sudo sh -c 'eval echo ~"$( logname )"' sh` `sudo sh -c 'eval echo ~"${LOGNAME}"' sh`
 
   :;: "Confirm the value of HOME in two different ways, if possible"
   #
@@ -1421,7 +1416,7 @@ else
   #
   #+  Note, Workaround for errexit and xtrace visibility, as
   #+  throughout.
-  if stdout_07_tilde_exp=$( eval printf '%s\n' ~"$( logname )" )
+  if stdout_07_tilde_exp=$( eval printf '%s\\n' ~"$( logname )" )
   then
     : "t:$?:${LINENO}" #>
     : "Tilde expansion succeeded"
@@ -1430,11 +1425,15 @@ else
     : "Tilde expansion failed"
   fi
 
+    #exit "${LINENO}" #>
+
   # Get the HOME directory from /etc/passwd.
   if test -f /etc/passwd
   then
     : "t:$?:${LINENO}" #>
     stdout_08_id_un=$( id -un )
+
+    #> Bug, too redundant?
 
     if grep -q "${stdout_08_id_un}" /etc/passwd
     then
@@ -1516,16 +1515,14 @@ else
     __make_sure_variable_is_defined_properly__ \
         "home_confirmed" "affirmative"
     alter_value__home_confirmed="${global__assign_variable}"
-    alter_value__home_found="N"
+    alter_value__home_found=No
     #
     # Note, possible values for \alter_value__home_confirmed\ are:
     #   - affirmative__home_confirmed, or
     #   - Y__home_confirmed
-    #
-    unset global__assign_variable
   else
     : "f:$?:${LINENO}" #>
-    alter_value__home_confirmed="Y"
+    alter_value__home_confirmed=Yes
     alter_value__home_found=""
     if test -n "${home_found}"
     then
@@ -1537,8 +1534,6 @@ else
       #   Possible values for \alter_value__home_found\, are:
       #   - affirmative__home_found, or
       #   - Y__home_found
-      #
-      unset global__assign_variable
     else
       : "f:$?:${LINENO}" #>
       __print_only__notice_stderr__ \
@@ -1561,7 +1556,7 @@ else
 
   # Assign HOME accordingly.
   # Do HOME and \home_confirmed\ have the same value?
-  if test "${HOME:=}" = "${home_confirmed}"
+  if test "X${HOME:=}" = "X${home_confirmed}"
   then
     : "t:$?:${LINENO}" #>
     # Yes, HOME and \home_confirmed\ have the same value.
@@ -1985,6 +1980,7 @@ do
   fi
 
   :;: "If a trailing slash exists, final component must be a dir."
+  #
   #   - if pathname contains at least one non-slash character
   stdout_13_tr=$(
     printf '%s\n' "${qQ}" \
@@ -1998,12 +1994,12 @@ do
   then
     : "t:$?:${LINENO}" #>
     #   and ends with one or more trailing slash characters,
-    stdout_15_tr_grep=$(
-      printf '%s\n' "${qQ}" \
-        | tr -d '\n' \
-        | grep -E -e '/$'
+    stdout_15_rev_cut=$(
+      printf '%s' ./existent.sym \
+        | rev \
+        | cut -c 1
       )
-    if test -n "${stdout_15_grep:-}"
+    if test '/' = "${stdout_15_grep:-}"
     then
       : "t:$?:${LINENO}" #>
       #   then the last pathname component before the trailing slash
@@ -2053,7 +2049,7 @@ do
           : "f:$?:${LINENO}" #>
           # Note, as \dirname\ reduces the pathname, eventually
           # the value of both variables will be forward slash, \/\.
-          if test "${pathname}" = "${stdout_16_dirname}"
+          if test "X${pathname}" = "X${stdout_16_dirname}"
           then
             : "t:$?:${LINENO}" #>
             break 2
@@ -2085,7 +2081,7 @@ do
   do
     while true
     do
-      if test "${uU}" = "${qQ}"
+      if test "X${uU}" = "X${qQ}"
       then
         : "t:$?:${LINENO}" #>
         does_pathname_contain_one_dot_or_dot_dot=Yes
@@ -2105,7 +2101,7 @@ do
             : "f:$?:${LINENO}" #>
             # Note, as \dirname\ reduces the pathname, eventually
             # the value of both variables will be forward slash, \/\.
-            if test "${pathname}" = "${stdout_17_dirname}"
+            if test "X${pathname}" = "X${stdout_17_dirname}"
             then
               : "t:$?:${LINENO}" #>
               break 2
