@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.12.03 # Script is incomplete & unfinished.
+script_version=26.12.02 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -309,7 +309,7 @@ unset \
 __check_for_function_definition__ ()
 {
   type "$1" \
-    | grep -q "function"
+    | grep "function" >/dev/null
 }
 
 :   "Define function:    __reset_xtrace__" #>
@@ -491,7 +491,7 @@ __check_for_variable_assignment__ ()
   #+ This particular if..fi handles errexit and prints info in
   #+ xtrace.
   unset ec7
-  if set | grep -q -E -e "^${1}=.+" 2>/dev/null
+  if set | grep -E -e "^${1}=.+" 2>/dev/null 1>&2
   then
     : "t:${ec7:=$?}:${LINENO}" #>
   else
@@ -1249,7 +1249,7 @@ __input_required__ "$@"
 # [ ] for Posix \08 C function \chdir()\
 #             SYMLOOP_MAX
 #
-if printf '%s' "$-" | grep -q -e "x"
+if printf '%s' "$-" | grep -e "x" >/dev/null
 then
   : "t:$?:${LINENO}" "Parameter values per \\getconf\\"
   __xtrace_off__ "${LINENO}"
@@ -1435,7 +1435,7 @@ else
 
     #> Bug, too redundant?
 
-    if grep -q "${stdout_08_id_un}" /etc/passwd
+    if grep "${stdout_08_id_un}" /etc/passwd >/dev/null
     then
       : "t:$?:${LINENO}" #>
       #+ Workaround for errexit and xtrace visibility.
