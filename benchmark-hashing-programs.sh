@@ -3,32 +3,60 @@
 # shellcheck disable=SC2292
 #
 #   Script is finished - 28 Oct 2026 WY
+    script_version="26.12.05"
+
+iterations=100000; export iterations
+zero_file_size=4096
+
 #
-# (c) 2025 Wiley Young, MIT license
+# (c) 2025,2026 Wiley Young, MIT license
 #
 # Compare hash speeds at nanoseconds per byte, averaged over
-# some thousands of iterations.
+# thousands of iterations.
 #
-# This script is intended to be run on Bash, Busybox \ash\, Ksh93,
-# Mksh, POSIX 2024 \sh\, and Yash. The goal of any further efforts
-# would be to include Dash, Zsh and Oksh.
+# This script is intended to be run on Bash, Busybox \ash\, Dash,
+# Ksh or POSIX \sh\.
 #
+# Possible future directions:
+#   - adding a terse output for creating a simple database-like
+#   output file;
+#   - adding version numbers to output re software packages;
+#   - parsing /etc/shells and running the script per shell;
+#   - automatically running the script at various iterations;
+#   - adding functionality for \dpkg\ & \apt\, \zypper\, \pacman\,
+#   \pkg\, \apk\, etc;
+#   - adding functionality re other Bourne-derived shells which may
+#   be available on other Distros;
+#   - allow user to specify:
+#     - number of iterations;
+#     - size of the test file;
+#     - type of test file, zero, random or a real file;
+#     - not to use hash functions which are known to be insecure
 #
-# List of tested distros and shells:
-#   2026-12-02:
-#     Fedora 45:
-#       bash-5.3.15-2.fc45.x86_64
-#       busybox-1.38.0-1.fc45.x86_64 (ie, \ash\)
-#       ksh-1.0.10-10.fc45.x86_64 (ie, \ksh93\)
-#       mksh-59c-16.fc45.x86_64
-#       yash-2.61-2.fc45.x86_64
+# List of tested distros and shells, 05 December 2026:
+#   Fedora 45
+#     bash-5.3.15-2.fc45.x86_64
+#       sh(bash)
+#     busybox-1.38.0-1.fc45.x86_64 (ie, \ash\)
+#       sh(busybox ash)
+#     dash-0.5.13.6-1.fc45.x86_64
+#       sh(dash)
+#     ksh-1.0.10-10.fc45.x86_64 (ie, \ksh93\)
+#       sh(ksh93)
+#     mksh-59c-16.fc45.x86_64
+#       sh(mksh)
+#     oksh-7.9-2.fc45.x86_64
+#       sh(oksh)
+#     yash-2.61-2.fc45.x86_64
+#       sh(yash)
+#     zsh-5.9.2-3.fc45.x86_64
+#       sh(zsh)
 #
-#
-# HASH PROGRAMS   # DIGEST-LENGTH
-#   sum           #   5 c
-#   cksum         #   9 c
-#   md5sum        #   32 c
-#   sha1sum       #   40 c
+# HASH PROGRAMS   # DIGEST-LENGTH   # INSECURE
+#   sum           #   5 c             *
+#   cksum         #   9 c             *
+#   md5sum        #   32 c            *
+#   sha1sum       #   40 c            *
 #   sha224sum     #   56 c
 #   sha256sum     #   64 c
 #   sha384sum     #   96 c
@@ -43,15 +71,121 @@
   set -C #>
   :
   :
-# Iterations
-iterations=1000
-export iterations
+
+
+# Variables
+#
+enable_terse_output=No
+  #: Dollar #>
+  #: "$( readlink /proc/$$/exe )" #>
+  #>            <<< bash ./script.sh with #!/bin/env sh # ksh93
+  #>            <<< bash ./script.sh with #!/bin/sh     # ksh93
+  #>            <<< #!/bin/env bash                     # ksh93
+  #>            <<< #!/bin/bash                         # ksh93
+interpreter=$( readlink /proc/$$/exe )
+usage_message=$(
+cat <<-\EOF
+  Usage:
+    ./benchmark-hashing-programs.sh [-hItV]
+        --help        | -h      Print this help message
+        --insecure    | -I      Use known insecure hashes
+        --terse       | -t      Print output in terse format
+        --version     | -V      Print version information
+
+  Options and operands should be separated by a space.
+EOF
+        #--urandom     | -U      Source of test data: /dev/urandom
+        #--devzero     | -Z      Source of test data: /dev/zero [Default]
+
+        #--filename    | -f      Filename of test file
+
+        #--iterations  | -i      Number of iterations; can be a list
+                                  #separated by commas
+        #--size-file   | -s      Size of test file in bytes; can be a
+                                  #list separated by commas
+)
+use_insecure_hashes=No
+special_parameter_zero=${0##*/}
+zero_file=/tmp/block-file.zero
+:
+  #>
+  #exit $LINENO #>
+
+
+# Parse input
+#
+if [ 0 -ne $# ]
+then
+  : "t:$?:${LINENO}" #>
+  for aA in "$@"
+  do
+    # Bug, in POSIX shell, a case can only select one branch. To
+    # accept options in the form \-UZIt\ a series of if..fi\s would
+    # be needed.
+    case "${aA}" in
+      --[Hh]elp | --[Hh]* | -[Hh] | -*[Hh]* )
+        printf '%s\n' "${usage_message}"
+        exit 1
+        ;;
+      --[Vv]ersion | --[Vv]ers* | -V | -*V* )
+        printf '%s: Version: %s\n' \
+          "${special_parameter_zero}" "${script_version=}"
+        exit 1
+        ;;
+      --terse | --t* | -t | -*t* )
+        # Defined as \No\ in section on Variables, above
+        enable_terse_output=Yes
+        continue
+        ;;
+      --insecure | --[Ii]* | -I | -*I*)
+        use_insecure_hashes=Yes
+        ;;
+      * )
+        continue
+        ;;
+      #--urandom | --u* | -U )
+        #continue
+        #;;
+      #--devzero | --d* | -Z )
+        #continue
+        #;;
+      # Bug, \-i\ means case insensitive
+      #--iterations | --i* | -i )
+        #continue
+        #;;
+      #--size-file | --si* | -s )
+        #continue
+        #;;
+      #--filename | --f* | -f )
+        #continue
+        #;;
+    esac
+  done
+else
+  : "f:$?:${LINENO}" #>
+fi
 :
 :
 :
+# Known hashing programs
+  #codeblocks \ #> Debugging
 set -- \
-  sum cksum md5sum sha1sum sha224sum sha256sum sha384sum b2sum \
-    sha512sum
+  b2sum \
+  sha224sum \
+  sha256sum \
+  sha384sum \
+  sha512sum
+if [ "Yes" = "${use_insecure_hashes}" ]
+then
+  : "t:$?:${LINENO}" #>
+  set -- "$@" \
+  cksum \
+  md5sum \
+  sha1sum \
+  sum
+else
+  : "f:$?:${LINENO}" #>
+fi
 :
   #> Debugging
   #:;:;: #>
@@ -61,17 +195,14 @@ set -- \
   :
   :
 # Test file
-zero_ff=/tmp/block-file.zero
-file_sz=4096
-:
-if [ -f "${zero_ff}" ]
+if [ -f "${zero_file}" ]
 then
-  : "t:0:${LINENO}" #>
+  : "t:$?:${LINENO}" #>
   :
   # If the test file already exists then remove it.
-  if rm -f -- "${zero_ff}"
+  if rm -f -- "${zero_file}"
   then
-    : "t:0:${LINENO}" #>
+    : "t:$?:${LINENO}" #>
   else
     : "f:$?:${LINENO}" #>
     printf '\rm\ failed; exiting.\n'
@@ -82,9 +213,10 @@ else
 fi
 :
 # (Re-)write the test file.
-if dd if=/dev/zero of="${zero_ff}" bs="${file_sz}" count=1 2>/dev/null
+if dd if=/dev/zero of="${zero_file}" bs="${zero_file_size}" count=1 \
+  2>/dev/null
 then
-  : "t:0:${LINENO}"
+  : "t:$?:${LINENO}"
 else
   : "f:$?:${LINENO}"
   printf '\dd\ failed; exiting.\n'
@@ -92,8 +224,17 @@ else
 fi
 :
 :
-# Initial output
-printf '# Hashing %d bytes for %d iterations\n' "${file_sz}" "${iterations}"
+# Output: pretty vs terse: For pretty output, print a header.
+#
+if [ "No" = "${enable_terse_output}" ]
+then
+  : "t:$?:${LINENO}"
+  # Initial output
+  printf '# Hashing %d bytes for %d iterations\n' \
+    "${zero_file_size}" "${iterations}"
+else
+  : "f:$?:${LINENO}"
+fi
 :
   #exit "${LINENO}"
   #set -x #>
@@ -103,63 +244,119 @@ printf '# Hashing %d bytes for %d iterations\n' "${file_sz}" "${iterations}"
 for hH
 do
   # Gather info
-  out_cmd=$(
-    command -v "${hH}"
-  )
-  out_rlpth=$(
-    realpath -e "${out_cmd}"
-  )
-  # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
-  orig_rpm=$(
-    rpm -qf "${out_rlpth}" \
-      | sed 's,-[0-9]\+\..*.\(x86_64\|noarch\),,g'
-  )
-  :
-  # Binary file must exist, and must have executable bit enabled.
-  if [ -n "${out_rlpth}" ] \
-    && [ -x "${out_rlpth}" ]
+  if stdout__command_v=$( command -v "${hH}" )
   then
-    hH=${out_rlpth}
-    export hH
-    :
-    # Print a section header
-    printf '#\t%-16s\t%s\n' "${out_rlpth}" "${orig_rpm}"
+    : "t:$?:${LINENO}" #>
   else
-    printf '#\t\tExecutable file not found: %s\n' "${hH}"
+    : "f:$?:${LINENO}"
+  fi
+  :
+  if [ -n "${stdout__command_v}" ]
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+    printf '#\tFile not found: <%s>\n' "${hH}"
     continue
   fi
   :
+  if stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+  fi
+  :
+  # Binary file must exist, and must have executable bit enabled.
+  if [ -n "${stdout__realpath_e}" ]
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+    printf '#\t\tFile not found: <%s>\n' "${hH}"
+    continue
+  fi
+  :
+  if [ -x "${stdout__realpath_e}" ]
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+    printf '#\t\tExecutable file not found: <%s>\n' "${hH}"
+    continue
+  fi
+  :
+  if original_software_package=$( rpm -qf "${stdout__realpath_e}" )
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+  fi
+  :
+  if [ -n "${original_software_package}" ]
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+    printf '#\t\tOriginal software package not found: <%s>\n' "${hH}"
+    continue
+  fi
+  :
+  # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
+  if original_software_package_basename=$(
+    printf '%s\n' "${original_software_package}" \
+      | sed 's,-[0-9]\+\..*.\(x86_64\|noarch\),,g'
+    )
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}"
+    original_software_package_basename=${original_software_package}
+  fi
+  :
+  # Re-define loop variable \hH\ with output of \realpath\
+  hH=${stdout__realpath_e}
+  export hH
+  :
   # Turn off xtrace
-  [ "${-//[a-wyzA-Z0-9]}" = x ] && set +x
+  case $- in
+    *x* ) : set +x ;;
+    * ) :;;
+  esac
   :
   # (Re)set index variable
   iI=0
   export iI
   {
     # Notes,
-    #   - Why is xtrace turned off? Because otherwise it skews the
+    #   - Why turn off xtrace? Because otherwise it skews the
     #   results, ie, the value of \tT\.
-    #   - Why is \iI\ defined and exported outside of the \sh -c\
+    #   - Why define and export \iI\ outside of the \sh -c\
     #   command? nounset of a dynamic counter variable?
+    #   - \zsh\ Reserved Word \time\ does not have \-p\, so the use
+    #   of \command -p\ is necessary to force use of the binary
+    #   utility (assuming there is one).
+    # shellcheck disable=SC2016
     tT=$(
-      { time -p sh -c '
+      { command -p time -p sh -c '
           while [ "${iI}" -le "${iterations}" ]
           do
             command -p "$1" "$2" >/dev/null 2>&1
             iI=$( expr "${iI}" + 1 )
           done 2>&1 \
-            | tail -n 3' sh "${hH}" "${zero_ff}"
+            | tail -n 3' sh "${hH}" "${zero_file}"
       } 2>&1
     )
   }
 
     #> Debugging
     #set -x
-    #echo "tT: $tT" #>
+    #printf 'tT: <%s>\n\n' "${tT}" #>
     #exit "${LINENO}" #>
     #set -x #>
 
-
+  # In case one wants to run the numbers against any of the three
+  # measurements.
   real=$(
     printf '%s' "${tT}" \
       | awk '/real/ { print $2 }'
@@ -179,56 +376,98 @@ do
     #echo "sys: ${sys}" #>
     #exit "${LINENO}" #>
 
-  # Use \bc\ for floating point arithmetic. Note, \bc\ requires a
-  # trailing newline.
-  bc_scl=24
-  elapsed_tt=${real}
+  # Use \bc\ for floating point arithmetic.
+  # Note, \bc\ requires a trailing newline in its input.
+  bc_scale=24
+  elapsed_time=${real}
   seconds=$(
-    printf 'scale=%d; %s / %s\n' "${bc_scl}" "${elapsed_tt}" \
-        "${iterations}" \
+    printf 'scale=%d; %s / %s\n' \
+        "${bc_scale}" "${elapsed_time}" "${iterations}" \
       | bc -s --
   )
-  secs_per_byte=$(
-    printf 'scale=%d; %s / %s\n' "${bc_scl}" "${seconds}" \
-        "${file_sz}" \
+  seconds_per_byte=$(
+    printf 'scale=%d; %s / %s\n' \
+        "${bc_scale}" "${seconds}" "${zero_file_size}" \
       | bc -s --
   )
-  nano_per_byte=$(
-    printf 'scale=%d; %s * ( 10 ^ 9 )\n' "${bc_scl}" \
-        "${secs_per_byte}" \
+  nanoseconds_per_byte=$(
+    printf 'scale=%d; %s * ( 10 ^ 9 )\n' \
+        "${bc_scale}" "${seconds_per_byte}" \
       | bc -s --
   )
-  nano_per_byte=$( printf '%s' "${nano_per_byte}" \
-    | sed -e 's,0*$,,'
+  nanoseconds_per_byte=$(
+    printf '%s' "${nanoseconds_per_byte}" \
+      | sed -e 's,0*$,,'
   )
 
     #> Debugging
-    #echo "elapsed_tt: ${elapsed_tt}" #>
+    #echo "elapsed_time: ${elapsed_time}" #>
     #echo "seconds: ${seconds}" #>
-    #echo "secs_per_byte: ${secs_per_byte}" #>
-    #echo "nano_per_byte: ${nano_per_byte}" #>
+    #echo "seconds_per_byte: ${seconds_per_byte}" #>
+    #echo "nanoseconds_per_byte: ${nanoseconds_per_byte}" #>
     #exit "${LINENO}" #>
 
-  printf '#\t\t%-20s\telapsed time\n' "${elapsed_tt}"
-  #printf '#\t\t%s seconds\n' "${seconds}" #>
-  #printf '#\t\t%s seconds per byte\n' "${secs_per_byte}" #>
-  #printf '#\t\t-------^^^^---\n' #>
-  printf '#\t\t%-20s\tnano-seconds per byte\n' "${nano_per_byte}"
+  # Output: pretty vs terse: For pretty output, print a header.
+  #
+  if [ "No" = "${enable_terse_output}" ]
+  then
+    : "t:$?:${LINENO}"
+    # Pretty printing
+    #
+    # Print a section header
+    printf '#\t%-16s\t%s\n' \
+      "${stdout__realpath_e}" "${original_software_package_basename}"
+    :
+    # Print data
+    printf '#\t\t%-20s\telapsed time, real\n' "${elapsed_time}"
+    #printf '#\t\t%s seconds\n' "${seconds}" #>
+    #printf '#\t\t%s seconds per byte\n' "${seconds_per_byte}" #>
+    #printf '#\t\t-------^^^^---\n' #>
+    printf '#\t\t%-20s\tnano-seconds per byte\n' \
+      "${nanoseconds_per_byte}"
+  else
+    : "f:$?:${LINENO}"
+    # Print terse data.
+    #
+    # interpreter hash-program source-pkg zero-file-size iterations elapsed-time nano
+    # [OS real user sys]
+    #
+    #       Inte  hH    ori   Sz    Uni UZ  it    T     r/u/s ns/B   
+    #       1     2     3     4     5   6   7     8     9     10
+    printf '%-18s %-22s %-16s %-8s  %s  %s  %-8s  %-8s  %-6s  %s %s\n'\
+      "${interpreter}" \
+      "${hH}" \
+      "${original_software_package_basename}" \
+      "${zero_file_size}" \
+      "B" \
+      "Z" \
+      "${iterations}" \
+      "${elapsed_time}" \
+      "real" \
+      "${nanoseconds_per_byte}" \
+      "ns/B"
+      #"${os}" \
+      #"${real}" \
+      #"${user}" \
+      #"${sys}" \
+  fi
+  :
+
 done
 
 
 # Clean up
-if rm -f -- "${zero_ff}"
+if rm -f -- "${zero_file}"
 then
-  : "t:0:${LINENO}"
+  : "t:$?:${LINENO}"
 else
   : "f:$?:${LINENO}"
   printf '\rm\ failed; exiting.\n'
   exit "${LINENO}"
 fi
 
+# A verbose message
+#printf 'Script exited normally\n' #>
 
 # Done
-printf 'Script exited normally\n' #>
 exit 00
-
