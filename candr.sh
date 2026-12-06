@@ -1,4 +1,4 @@
-#!/bin/env sh
+#!/bin/sh
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.12.04 # Script is incomplete & unfinished.
+script_version=26.12.05 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -22,9 +22,25 @@ script_version=26.12.04 # Script is incomplete & unfinished.
 #
 #
 # Tested on these distros and shells:
-#   - Fedora 44: bash-5.3.9
-#   - Fedora 45: bash-5.3.15, dash-0.5.13.2, ksh-1.0.10,
-#       mksh-59c-16, oksh-7.9-2, yash-2.61, zsh-5.9.2.
+#   - Fedora 45: 
+#     - candr.sh, version 26.12.05:
+#       - bash        	bash-5.3.15-2.fc45.x86_64
+#       - sh(bash)
+#       - dash        	dash-0.5.13.6-1.fc45.x86_64 (Debian Ash)
+#       - sh(dash)
+#       - zsh         	zsh-5.9.2-3.fc45.x86_64
+#       - sh(zsh)
+#       - yash        	yash-2.61-2.fc45.x86_64
+#       - sh(yash)
+#       - oksh        	oksh-7.9-2.fc45.x86_64 (OpenBSD ksh, based
+#							            pdksh)
+#       - sh(oksh)
+#       - ksh         	ksh-1.0.10-10.fc45.x86_64 (AT&T ksh93)
+#       - sh(ksh)
+#       - mksh        	mksh-59c-16.fc45.x86_64 (MirBSD ksh)
+#       - sh(mksh)
+#       - busybox ash 	busybox-1.38.0-1.fc45.x86_64 (An Ash variant)
+#       - sh(busybox)
 
 
 
@@ -89,8 +105,9 @@ script_version=26.12.04 # Script is incomplete & unfinished.
 #     installed.
 #  
 #   - \dash\
-#     - In Dash, \eval\ cannot accept the string \--\ to signify end
-#     of options.
+#     - \eval\ cannot accept the string \--\ to signify end of
+#     options.
+#     - \unset [no options]\ cannot handle \:\ as a variable name.
 #
 #   - \enable\
 #     - \enable\ is not Posix at all, 2008-2024, and is installed.
@@ -150,6 +167,10 @@ script_version=26.12.04 # Script is incomplete & unfinished.
 #  
 #   - \which\
 #     - \which\ is not Posix at all, 2008-2024, and is installed.
+#
+#   - \yash\
+#     - \printf\ conversion specifier \%b\ requires octal, and will
+#     not convert hexidecimal.
 #
 #   - \zsh\
 #     - \set +x\ within a function appears to be in local scope.
@@ -221,14 +242,14 @@ IFS='
 
 # In Solaris \sh\, \unset\ does\t have \-f\.
 #+ Workaround for errexit.
-if unset -f command : #2>/dev/null
+if unset -f command : 2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
   : "f:$?:${LINENO}" #>
   : "Command \\unset -f\\ returned non-zero"
 fi
-if unset command : #2>/dev/null
+if unset command #: #2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
@@ -541,7 +562,7 @@ __print_only__message_stderr__ ()
     if test -n "${4:-}"
     then
       : "t:$?:${LINENO}" #>
-      local__four=$( printf ': %b%s%b' '\x27' "$4" '\x27' )
+      local__four=$( printf ': %b%s%b' '\047' "$4" '\047' )
     else : "f:$?:${LINENO}" #>
       #> Do not break the loop yet.
     fi
@@ -752,7 +773,7 @@ __print_only__error_invalid_argument__ ()
   __print_only__error_stderr__ "Invalid argument" "$1"
   __print_only__message_stderr__ "$(
       printf 'Try %b%s%b for more information.\n' \
-        '\x27' "${special_variable_zero} --help" '\x27'
+        '\047' "${special_variable_zero} --help" '\047'
       )"
 }
 
@@ -794,7 +815,7 @@ __print_only__results__ ()
     [Yy]* )
       : "\\case\\ branch: \\Y\\" #>
       printf '%s: %b%s%b -> %s\n' \
-        "${special_variable_zero}" "\x27" "$1" "\x27" "$2"
+        "${special_variable_zero}" "\047" "$1" "\047" "$2"
       ;;
     [Nn]* )
       : "\\case\\ branch: \\N\\" #>
@@ -1036,7 +1057,7 @@ __exit_per_return_code_for_script__
 :;: "Parse input"
   #>
   #> Script Testing:
-  set -x #>
+  #set -x #>
   : exit "${LINENO}" #>
   #set -- #>
   #set -- a b c #>
@@ -1850,7 +1871,7 @@ nsfod="(No such file or directory)"
 
 
   #>
-  set -x #>
+  #set -x #>
   : exit "${LINENO}" #>
   #set -x #>
 
