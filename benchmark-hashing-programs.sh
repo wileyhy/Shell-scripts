@@ -3,10 +3,10 @@
 # shellcheck disable=SC2292
 #
 #   Script is finished - 28 Oct 2026 WY
-    script_version="26.12.05"
+    script_version="26.12.06"
 
-iterations=100000; export iterations
-zero_file_size=4096
+iterations=10000; export iterations
+zero_file_size=1024
 
 #
 # (c) 2025,2026 Wiley Young, MIT license
@@ -18,8 +18,6 @@ zero_file_size=4096
 # Ksh or POSIX \sh\.
 #
 # Possible future directions:
-#   - adding a terse output for creating a simple database-like
-#   output file;
 #   - adding version numbers to output re software packages;
 #   - parsing /etc/shells and running the script per shell;
 #   - automatically running the script at various iterations;
@@ -27,11 +25,10 @@ zero_file_size=4096
 #   \pkg\, \apk\, etc;
 #   - adding functionality re other Bourne-derived shells which may
 #   be available on other Distros;
-#   - allow user to specify:
+#   - allow user to specify from the CLI:
 #     - number of iterations;
 #     - size of the test file;
 #     - type of test file, zero, random or a real file;
-#     - not to use hash functions which are known to be insecure
 #
 # List of tested distros and shells, 05 December 2026:
 #   Fedora 45
@@ -53,15 +50,15 @@ zero_file_size=4096
 #       sh(zsh)
 #
 # HASH PROGRAMS   # DIGEST-LENGTH   # INSECURE
-#   sum           #   5 c             *
-#   cksum         #   9 c             *
-#   md5sum        #   32 c            *
-#   sha1sum       #   40 c            *
-#   sha224sum     #   56 c
-#   sha256sum     #   64 c
-#   sha384sum     #   96 c
-#   b2sum         #   128 c
-#   sha512sum     #   128 c
+#   b2sum         #   128 c         #
+#   cksum         #   9 c           #   *
+#   md5sum        #   32 c          #   *
+#   sha1sum       #   40 c          #   *
+#   sha224sum     #   56 c          #
+#   sha256sum     #   64 c          #
+#   sha384sum     #   96 c          #
+#   sha512sum     #   128 c         #
+#   sum           #   5 c           #   *
 
 
   #> Debugging
@@ -452,7 +449,6 @@ do
       #"${sys}" \
   fi
   :
-
 done
 
 
