@@ -2,13 +2,12 @@
 
 benchmark-hashing-programs.sh
   - Compare hash speeds at nanoseconds per byte, averaged over thousands of iterations. 
-  - Intended to be run on Bash, Busybox \ash\\, Ksh93, Mksh, POSIX 2024 \sh\\, and Yash.
-  - Script fails under Dash, Oksh and Zsh at this time.
+  - Intended to be run on Bash, Busybox \ash\\, Dash, Ksh93, Mksh, Oksh, POSIX 2024 \sh\\, Yash and Zsh.
 
 candr.sh
+  - Incomplete and unfinished.
   - Canonicalize directory pathnames.
   - Written in POSIX 2008 \sh\\.
-  - Incomplete and unfinished.
 
 fake-prng.bash
   - Generates a seven digit integer for creating unique-ish filenames.
