@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.12.05 # Script is incomplete & unfinished.
+script_version=26.12.07 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -33,7 +33,7 @@ script_version=26.12.05 # Script is incomplete & unfinished.
 #       - yash        	yash-2.61-2.fc45.x86_64
 #       - sh(yash)
 #       - oksh        	oksh-7.9-2.fc45.x86_64 (OpenBSD ksh, based
-#							            pdksh)
+#							pdksh)
 #       - sh(oksh)
 #       - ksh         	ksh-1.0.10-10.fc45.x86_64 (AT&T ksh93)
 #       - sh(ksh)
@@ -175,6 +175,8 @@ script_version=26.12.05 # Script is incomplete & unfinished.
 #   - \zsh\
 #     - \set +x\ within a function appears to be in local scope.
 #     - \command\ cannot find built-ins, apparently.
+#     - \time\ in Zsh is a Reserved Word and does not have the \-p\
+#     option.
 #
 #   - BASH_ENV
 #     - In Bash 5.3, the BASH_ENV parameter is sourced by non-
@@ -733,12 +735,21 @@ __make_sure_variable_is_defined_properly__ ()
         if eval test -d '$'"$1"
         then
           : "t:$?:${LINENO}" #>
-          if eval test -x '$'"$1"
+          # Note, \pathchk [no arguments]\ checks for non-searchable
+          # directories.
+          if eval test -r '$'"$1"
           then
             : "t:$?:${LINENO}" #>
-            global__assign_variable="$2__$1"
+            if eval test -w '$'"$1"
+            then
+              : "t:$?:${LINENO}" #>
+              global__assign_variable="$2__$1"
+            else
+              : "f:0:${LINENO}" "Directory is not writeable" #>
+              global__assign_variable="Y__$1"
+            fi
           else
-            : "f:0:${LINENO}" "Directory is not searchable" #>
+            : "f:0:${LINENO}" "Directory is not readable" #>
             global__assign_variable="Y__$1"
           fi
         else
@@ -1079,6 +1090,8 @@ do
   then
     : "t:$?:${LINENO}" #>
     case "${nN}" in
+      # Brand for double hyphen, for any long option and for short
+      # options \-V\ \-b\ \-h\ \-v\ and \-?\.
       --* | -[Vbhv\?]* )
         : "\\case\\ branch: double hyphen and option strings" #>
         :;: "Test \\yn__allow_input_strings_to_begin_with_hyphens\\" #>
@@ -1093,6 +1106,8 @@ do
           if test -e "${nN}"
           then
             : "t:$?:${LINENO}" "Filename exists" #>
+            # Print an error because input with a leading hyphen has
+            # been entered while such input was unexpected.
             __print_only__error_invalid_argument__ "${nN}" #"${LINENO}"
             return_code_for_script=1
           else
@@ -1138,8 +1153,9 @@ do
           fi
         fi
         ;;
-      -* | *-* )
+      *-* )
         : "\\case\\ branch: single hyphen" #>
+        # Test cases: \-filename\, \~/-filename\
         :;: "Test \\yn__allow_input_strings_to_begin_with_hyphens\\" #>
         if test "Yes" = "${yn__allow_input_strings_to_begin_with_hyphens}"
         then
@@ -1185,7 +1201,7 @@ do
         ;;
     esac
   else
-    : "f:$?:${LINENO}" #>
+    : "f:$?:${LINENO}" "\\return_code_for_script\\ is non-zero"
     break
   fi
 done
@@ -1270,7 +1286,8 @@ __input_required__ "$@"
 # [ ] for Posix \08 C function \chdir()\
 #             SYMLOOP_MAX
 #
-if printf '%s' "$-" | grep -e "x" >/dev/null
+if printf '%s' "$-" \
+  | grep -e "x" >/dev/null
 then
   : "t:$?:${LINENO}" "Parameter values per \\getconf\\"
   __xtrace_off__ "${LINENO}"
@@ -1437,7 +1454,12 @@ else
   #
   #+  Note, Workaround for errexit and xtrace visibility, as
   #+  throughout.
-  if stdout_07_tilde_exp=$( eval printf '%s\\n' ~"$( logname )" )
+  if stdout_07_tilde_exp=$(
+    eval \
+      printf '%s\\n' ~"$(
+        logname
+      )"
+    )
   then
     : "t:$?:${LINENO}" #>
     : "Tilde expansion succeeded"
@@ -1454,11 +1476,22 @@ else
     : "t:$?:${LINENO}" #>
     stdout_08_id_un=$( id -un )
 
-    #> Bug, too redundant?
+    #> Bug, too redundant? ...it\s output of \id -un\. Probably,
+    #> yeah.
+    #>    Basically, can the output of \id -un\ or the contents of
+    #>  /etc/passwd be spoofed?
+    #>
+    #> Output of \ps haux\ shows users include \systemd+\, which is
+    #> not in /etc/passwd. However, x5 users named \systemd-[a-z]+,
+    #> and their home directories are set to \/\, the filesystem root.
+    #> The rest of the users that own processes reported on by \ps\
+    #> all have records in /etc/passwd.
 
+    # Is the string found anywhere in /etc/passwd?
     if grep "${stdout_08_id_un}" /etc/passwd >/dev/null
     then
       : "t:$?:${LINENO}" #>
+      # Does the string signify a valid username?
       #+ Workaround for errexit and xtrace visibility.
       if stdout_09_awk_etc_passwd=$(
            awk -F: -v usrnm="${stdout_08_id_un}" \
