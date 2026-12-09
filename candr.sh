@@ -7,7 +7,7 @@
 #     Tyler: Sure. Why would you want to?
 #
 #
-script_version=26.12.07 # Script is incomplete & unfinished.
+script_version=26.12.08 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -72,6 +72,8 @@ script_version=26.12.07 # Script is incomplete & unfinished.
 #     - In Posix \08, the handling of \//\ is intentionally
 #     implementation defined, so catch it, flag it as an error, and
 #     write a warning to Stderr. See spec. on \dirname\.
+#     - Special Built-ins per Posix \08 -- break : continue . eval
+#     exec exit export readonly return set shift times trap unset
 #
 #   - \!\
 #     - The \!\ keyword doesn\t print in xtrace in bash
@@ -96,6 +98,9 @@ script_version=26.12.07 # Script is incomplete & unfinished.
 #     script PATH can still be altered.
 #     - Evidently, PIPESTATUS cannot be removed from Bash\s
 #     environment.
+#     - Names of Special Built-ins cannot be used as names of
+#     functions (ie, \unset\), per testing with Bash in \--posix\
+#     mode.
 #  
 #   - \busybox\
 #     - Busybox \grep\ does have \-q\ as of v.1.37.0.
@@ -125,6 +130,15 @@ script_version=26.12.07 # Script is incomplete & unfinished.
 #   - \hash\
 #     - The \-r\ option to \hash\ does exist in Posix \08.
 #     - evidently, \hash\ is not available in \oksh\
+#     - For removing the hash table so that PATH lookups are forced
+#     and therefore current, Posix \08 recommends \PATH=${PATH}\ in
+#     spec. on \hash\.
+#
+#   - \id\
+#     - The GNU Coreutils 9.11 version of \id\ requires /etc/passwd,
+#     but that doesn\t necessarily mean that other implementations
+#     do also. The Posix \08 spec. of \id\ doesn\t mention
+#     /etc/passwd at all.
 #
 #   - \oksh\
 #     - evidently, \hash\ is not available.
@@ -133,6 +147,11 @@ script_version=26.12.07 # Script is incomplete & unfinished.
 #     - The \pathchk\ utility offers three separate sets of tests;
 #     there is no overlap between said sets in the specification, but
 #     in GNU utilities there is.
+#     - \pathchk [no arguments]\ checks \\each component of each
+#     pathname of the underlying file system\\ using PATH_MAX and
+#     NAME_MAX, for any non-searchable directory, and for any
+#     character that is invalid in its containing directory, under
+#     Posix \08.
 #
 #   - \readlink\
 #     - not specified in Posix until \24.
@@ -214,6 +233,7 @@ script_version=26.12.07 # Script is incomplete & unfinished.
 #     compliant.
 #       https://unix.stackexchange.com/questions/322035/\
 #         are-there-still-systems-around-with-a-bin-sh-binary
+#     - In Solaris \sh\, \unset\ does\t have \-f\.
 #
 #
 
@@ -852,9 +872,7 @@ __print_only__results__ ()
 
 :;: "Commands"
 #
-# Remove the hash table, so that PATH lookups are forced and
-# therefore current. Posix \08 recommends \PATH=${PATH}\ in spec.
-# on \hash\.
+# Remove the hash table.
   #>
   #> Script Testing:
   #readonly PATH #>
@@ -926,10 +944,6 @@ __check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
   "unalias"
 
 # Built-ins: Special and Regular
-#  - Special Built-ins per Posix \08 -- break : continue . eval exec
-#  exit export readonly return set shift times trap unset
-#  - Names of Special Built-ins cannot be used as names of functions
-#  (ie, \unset\), per testing with Bash in \--posix\ mode.
 __check_for_presence_of_commands__ "-v" "Built-in not available" -- \
   "break" \
   ":" \
@@ -985,8 +999,9 @@ do
     #>
   __xtrace_off__ "${LINENO}"
 
-  # Remove NULs and nonprintable bytes. If \strings\ is not
-  # available, then use \tr\.
+  # Remove NULs and nonprintable bytes.
+  #
+  # If \strings\ is not available, then use \tr\.
   if __check_for_presence_of_commands__ \
       "-pv" "Command is not in PATH" -- "strings"
   then
@@ -1036,12 +1051,6 @@ do
     #set -x #>
 
   # Input exceeding PATH_MAX and NAME_MAX is disallowed.
-  #
-  # \pathchk [no arguments]\ checks \\each component of each pathname
-  # of the underlying file system\\ using PATH_MAX and NAME_MAX, for any
-  # non-searchable directory, and for any character that is invalid in
-  # its containing directory, under Posix \08.
-  #
   if pathchk -- "${mM}" 1>&2
   then
     : "t:$?:${LINENO}" #>
@@ -1090,12 +1099,13 @@ do
   then
     : "t:$?:${LINENO}" #>
     case "${nN}" in
-      # Brand for double hyphen, for any long option and for short
+      # Branch for double hyphen, for any long option, and for short
       # options \-V\ \-b\ \-h\ \-v\ and \-?\.
       --* | -[Vbhv\?]* )
         : "\\case\\ branch: double hyphen and option strings" #>
         :;: "Test \\yn__allow_input_strings_to_begin_with_hyphens\\" #>
-        if test "Yes" = "${yn__allow_input_strings_to_begin_with_hyphens}"
+        if test "Yes" = \
+          "${yn__allow_input_strings_to_begin_with_hyphens}"
         then
           : "t:$?:${LINENO}" #>
           : "Filenames beginning with hyphens are allowed" #>
@@ -1108,7 +1118,7 @@ do
             : "t:$?:${LINENO}" "Filename exists" #>
             # Print an error because input with a leading hyphen has
             # been entered while such input was unexpected.
-            __print_only__error_invalid_argument__ "${nN}" #"${LINENO}"
+            __print_only__error_invalid_argument__ "${nN}"
             return_code_for_script=1
           else
             : "f:$?:${LINENO}" "Filename DNE" #>
@@ -1178,7 +1188,7 @@ do
           else
             : "f:${ec5:=$?}:${LINENO}" #>
             return_code_for_script=${ec5:=$?}
-            __print_only__error_invalid_argument__ "\\cut -c1\\" #"${LINENO}"
+            __print_only__error_invalid_argument__ "\\cut -c1\\"
             return_code_for_script=1
           fi
 
@@ -1189,8 +1199,7 @@ do
           else
             : "f:${ec6:=$?}:${LINENO}" #>
             return_code_for_script=${ec6:=$?}
-            #__print_only__error_stderr__ "\\pathchk -P\\" "${nN}"
-            __print_only__error_invalid_argument__ "\\pathchk -P\\" #"${LINENO}"
+            __print_only__error_invalid_argument__ "\\pathchk -P\\"
             return_code_for_script=1
           fi
         fi
@@ -1232,22 +1241,114 @@ __input_required__ "$@"
 #             BLOCK_SIZE
 #             BLOCKSIZE
 #             POSIXLY_CORRECT
-# [ ] for Posix \08, Pathname Resolution
+# [x] for Posix \08, Pathname Resolution
 #             _POSIX_NO_TRUNC
 #             NAME_MAX
+#             PATH_MAX
+#             SYMLOOP_MAX
+#             --
+# [ ] for Posix \08 -- Command Execution Env.
+#             CHILD_MAX
 # [ ] for Posix \08 -- Common env. vars.
+#             ARFLAGS
+#             ARG_MAX
+#             CC
+#             CDPATH
+#             CFLAGS
+#             CHARSET
+#             COLUMNS
+#             DATEMSK
+#             DEAD
+#             EDITOR
+#             ENV
+#             EXINIT
+#             FC
+#             FCEDIT
+#             GET
+#             GFLAGS
+#             HISTFILE
+#             HISTORY
+#             HISTSIZE
+#             HOME
+#             IFS
+#             LANG
 #             LC_ALL
+#             LC_COLLATE
+#             LC_CTYPE
+#             LC_MESSAGES
+#             LC_MONETARY
+#             LC_NUMERIC
+#             LC_TIME
+#             LDFLAGS
+#             LEX
+#             LFLAGS
+#             LINENO
+#             LINES
+#             LISTER
+#             LOGNAME
+#             LPDEST
+#             MAIL
+#             MAILCHECK
+#             MAILER
+#             MAILPATH
+#             MAILRC
+#             MAKEFLAGS
+#             MAKESHELL
+#             MANPATH
+#             MBOX
+#             MORE
+#             MSGVERB
+#             NLSPATH
+#             NPROC
+#             OLDPWD
+#             OPTARG
+#             OPTERR
+#             OPTIND
+#             PAGER
+#             PATH
+#             PPID
+#             PRINTER
+#             PROCLANG
+#             PROJECTDIR
+#             PS1
+#             PS2
+#             PS3
+#             PS4
+#             PWD
+#             RANDOM
+#             SECONDS
+#             SHELL
+#             TERM
+#             TERMCAP
+#             TERMINFO
+#             TMPDIR
+#             TZ
+#             USER
+#             VISUAL
+#             YACC
+#             YFLAGS
+#             --
 # [ ] for Posix \08 Utility \awk\
-# [ ] for Posix \08 Utility \cd\
+# [x] for Posix \08 Utility \cd\ (effects Command Execution Env)
 #             CDPATH
 #             HOME
-#             PATH_MAX
+#             LANG
+#             LC_ALL
+#             LC_CTYPE
+#             LC_MESSAGES
+#             NLSPATH
 #             OLDPWD
+#             PATH_MAX
 #             PWD
+#             --
 # [ ] for Posix \08 Utility \command\
 # [ ] for Posix \08 Utility \dirname\
 # [ ] for Posix \08 Utility \echo\
 # [ ] for Posix \08 Utility \env\
+# [x] for Posix \08 Utility \exec\ (effects Command Execution Env)
+#             --
+# [x] for Posix \08 Utility \export\ (effects Command Execution Env)
+#             --
 # [ ] for Posix \08 Utility \file\
 # [ ] for Posix \08 Utility \find\
 # [ ] for Posix \08 Utility \getconf\
@@ -1262,12 +1363,22 @@ __input_required__ "$@"
 #             PATH_MAX
 #             PWD
 # [ ] for Posix \08 Utility \sed\
+# [x] for Posix \08 Utility \set\ (effects Command Execution Env)
+#             --
 # [ ] for Posix \08 Utility \sh\
 #             PATH
 # [ ] for Posix \08 Utility \strings\
 # [ ] for Posix \08 Utility \test\
+# [x] for Posix \08 Utility \trap\ (effects Command Execution Env)
+#             --
 # [ ] for Posix \08 Utility \true\
 # [ ] for Posix \08 Utility \type\
+# [ ] for Posix \08 Utility \umask\ (effects Command Execution Env)
+#             LANG
+#             LC_ALL
+#             LC_CTYPE
+#             LC_MESSAGES
+#             NLSPATH
 # [ ] for Posix \08 Utility \unalias
 # [ ] for Posix \08 Special Parameter \break\
 # [ ] for Posix \08 Special Parameter \:\
@@ -1537,10 +1648,6 @@ else
     #    If the data is incongruent, then which variable does the
     #  script use? Whichever one exists?
     #    Tilde Expansion is specified.
-    #    The GNU Coreutils 9.11 version of \id\ requires
-    #  /etc/passwd, but that doesn\t necessarily mean that other
-    #  implementations do also. The Posix \08 spec. of \id\ doesn\t
-    #  mention /etc/passwd at all.
     #    So prefer data from Tilde Expansion.
     #
     if test -n "${stdout_07_tilde_exp}"
