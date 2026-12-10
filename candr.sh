@@ -2,12 +2,7 @@
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
-#
-#     Jack: Could you launch and ICBM horizontally?
-#     Tyler: Sure. Why would you want to?
-#
-#
-script_version=26.12.08 # Script is incomplete & unfinished.
+script_version=26.12.09 # Script is incomplete & unfinished.
 #\set -x #>
 #
 #
@@ -239,6 +234,7 @@ script_version=26.12.08 # Script is incomplete & unfinished.
 
   #> Debug.
   #reset; clear; grep -v -F -e '#>' -e '#' ./candr.xtrace 2>&1 | less -RNS
+  #\set -x #>
   #\: #>
   #\: "Dash: $-" #>
   #\: "Pound: $#" #>
@@ -260,18 +256,20 @@ script_version=26.12.08 # Script is incomplete & unfinished.
 # Value of IFS should include one tabstop.
 IFS=' 	
 '
+\set -f # Disable pathname expansion, per spec. on \env\.
 \unalias -a
 
 # In Solaris \sh\, \unset\ does\t have \-f\.
 #+ Workaround for errexit.
-if unset -f command : 2>/dev/null
+# \unset\ and \set\ are Special Built-ins.
+if unset -f : command getconf grep hash printf test type 2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
   : "f:$?:${LINENO}" #>
   : "Command \\unset -f\\ returned non-zero"
 fi
-if unset command #: #2>/dev/null
+if unset command getconf grep hash printf test type #: #2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
@@ -286,7 +284,7 @@ fi
 #    specified by Posix in \08.
 POSIXLY_CORRECT=Yes
 LC_ALL=C
-if PATH="$( getconf PATH ):${PATH}"
+if PATH="$( command -p getconf PATH ):${PATH:-.}"
 then
   : "t:$?:${LINENO}" #>
 else
@@ -304,7 +302,6 @@ fi
 :;: "Settings"
 set -a
 set -e
-set -f # Disable pathname expansion
 set -u
 #set -x
 set -C
@@ -508,7 +505,6 @@ __check_for_presence_of_commands__ ()
   : "Leaving __check_for_presence_of_commands__";: #>
   return "${return_code_for_script}"
 }
-
   # __print_only__error_stderr__ "Input contains one or more non-printable strings"
   # __print_only__warning_stderr__ "Command failed" "hash -r"
   # __print_only__notice_stderr__ "Value of PATH" "${PATH}"
@@ -1249,7 +1245,7 @@ __input_required__ "$@"
 #             --
 # [ ] for Posix \08 -- Command Execution Env.
 #             CHILD_MAX
-# [ ] for Posix \08 -- Common env. vars.
+# [x] for Posix \08 -- Common env. vars.
 #             ARFLAGS
 #             ARG_MAX
 #             CC
@@ -1323,12 +1319,17 @@ __input_required__ "$@"
 #             TERMINFO
 #             TMPDIR
 #             TZ
+#             TZNAME_MAX
 #             USER
 #             VISUAL
 #             YACC
 #             YFLAGS
 #             --
-# [ ] for Posix \08 Utility \awk\
+# [x] for Posix \08 Utility \awk\
+#             LINE_MAX
+#             {Internationalization Variables}
+#             PATH
+#             --
 # [x] for Posix \08 Utility \cd\ (effects Command Execution Env)
 #             CDPATH
 #             HOME
@@ -1341,10 +1342,28 @@ __input_required__ "$@"
 #             PATH_MAX
 #             PWD
 #             --
-# [ ] for Posix \08 Utility \command\
-# [ ] for Posix \08 Utility \dirname\
-# [ ] for Posix \08 Utility \echo\
-# [ ] for Posix \08 Utility \env\
+# [x] for Posix \08 Utility \basename\
+#             {Internationalization Variables}
+#             --
+# [x] for Posix \08 Utility \command\
+#             ENV
+#             HOME
+#             IFS
+#             PATH
+#             {Internationalization Variables}
+#             --
+# [x] for Posix \08 Utility \dirname\
+#             {Internationalization Variables}
+#             --
+# [x] for Posix \08 Utility \echo\
+#             {Internationalization Variables}
+#             --
+# [x] for Posix \08 Utility \env\
+#             IFS
+#             PATH
+#             {Internationalization Variables}
+#             V7_ENV
+#             --
 # [x] for Posix \08 Utility \exec\ (effects Command Execution Env)
 #             --
 # [x] for Posix \08 Utility \export\ (effects Command Execution Env)
