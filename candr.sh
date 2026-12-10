@@ -2243,74 +2243,7 @@ do
     fi
   done
 
-  # Incorrect
-  :;: "Is \\Yes\\ the value of \\does_pathname_contain_one_symlink\\?"
-  #   - If a symbolic link is encountered during pathname resolution...
-  if test "Yes" = "${does_pathname_contain_one_symlink}"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-  fi
-
-  # Incorrect?
-  :;: "Are any of the pathname components \\dot\\ or \\dot-dot\\?"
-  #   - If a symbolic link is encountered during pathname resolution...
-  does_pathname_contain_one_dot_or_dot_dot=No
-  for uU in '.' '..'
-  do
-    while true
-    do
-      if test "X${uU}" = "X${qQ}"
-      then
-        : "t:$?:${LINENO}" #>
-        does_pathname_contain_one_dot_or_dot_dot=Yes
-        break 1
-      else
-        : "f:$?:${LINENO}" #>
-        pathname=${qQ}
-        while true
-        do
-          stdout_17_dirname=$( dirname -- "${pathname}" )
-          if test -L "${stdout_17_dirname:-}"
-          then
-            : "t:$?:${LINENO}" #>
-            does_pathname_contain_one_dot_or_dot_dot=Yes
-            break 2
-          else
-            : "f:$?:${LINENO}" #>
-            # Note, as \dirname\ reduces the pathname, eventually
-            # the value of both variables will be forward slash, \/\.
-            if test "X${pathname}" = "X${stdout_17_dirname}"
-            then
-              : "t:$?:${LINENO}" #>
-              break 2
-            else
-              : "f:$?:${LINENO}" #>
-                pathname=${stdout_17_dirname}
-            fi
-          fi
-        done
-        break 1 # Just in case
-      fi
-    done
-  done
-
-  # Incorrect?
-  :;: "Is \\does_pathname_contain_one_dot_or_dot_dot\\ \\Yes\\?"
-  #   - If a symbolic link is encountered during pathname resolution...
-  if test "Yes" = "${does_pathname_contain_one_dot_or_dot_dot}"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-  fi
-
-
-
   echo not yet implemented
-
-
 
   #   - If a symbolic link is encountered during pathname resolution,
   #     - then behavior Shall depend on:
