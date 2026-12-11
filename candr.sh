@@ -1,9 +1,13 @@
-#!/bin/sh
+#!/bin/bash
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
-script_version=26.12.09 # Script is incomplete & unfinished.
+script_version=26.12.10 # Script is incomplete & unfinished.
+#
 #\set -x #>
+\set -eu #>
+#
+#
 #
 #
 #   Manual canonicalization of directories. Output can be in brief or
@@ -19,23 +23,38 @@ script_version=26.12.09 # Script is incomplete & unfinished.
 # Tested on these distros and shells:
 #   - Fedora 45: 
 #     - candr.sh, version 26.12.05:
-#       - bash        	bash-5.3.15-2.fc45.x86_64
-#       - sh(bash)
+#       - bash          bash-5.3.15-2.fc45.x86_64
+#       -   sh(bash)
 #       - dash        	dash-0.5.13.6-1.fc45.x86_64 (Debian Ash)
-#       - sh(dash)
+#       -   sh(dash)
 #       - zsh         	zsh-5.9.2-3.fc45.x86_64
-#       - sh(zsh)
+#       -   sh(zsh)
 #       - yash        	yash-2.61-2.fc45.x86_64
-#       - sh(yash)
+#       -   sh(yash)
 #       - oksh        	oksh-7.9-2.fc45.x86_64 (OpenBSD ksh, based
-#							pdksh)
-#       - sh(oksh)
+#                         on pdksh)
+#       -   sh(oksh)
 #       - ksh         	ksh-1.0.10-10.fc45.x86_64 (AT&T ksh93)
-#       - sh(ksh)
+#       -   sh(ksh)
 #       - mksh        	mksh-59c-16.fc45.x86_64 (MirBSD ksh)
-#       - sh(mksh)
+#       -   sh(mksh)
 #       - busybox ash 	busybox-1.38.0-1.fc45.x86_64 (An Ash variant)
-#       - sh(busybox)
+#       -   sh(busybox)
+#
+#   - Debian 13 
+#     - candr.sh, version 26.12.10
+#       - bash 5.2.37-2+b10
+#       - dash 0.5.12-12
+#       - rc 1.7.4+97.gceb59bb-5+b1
+#       - csh
+#       - sash 3.8-7+b13
+#       - mksh 59c-41+b2
+#       - ksh93u+m 1.0.10-2
+#       - xonsh 0.19.4+dfsg-1
+#       - fish 4.0.2-1
+#       - elvish 0.21.0-2+b7
+#       - tcsh 6.24.13-2
+#       - zsh 5.9-8+b25
 
 
 
@@ -259,17 +278,22 @@ IFS='
 \set -f # Disable pathname expansion, per spec. on \env\.
 \unalias -a
 
+#+ Workaround for bug in Dash version ~0.5.11-ish
+LINENO=${LINENO:=00}
+
 # In Solaris \sh\, \unset\ does\t have \-f\.
+#
+# \unset\ and \:\ are Special Built-ins.
+#
 #+ Workaround for errexit.
-# \unset\ and \set\ are Special Built-ins.
-if unset -f : command getconf grep hash printf test type 2>/dev/null
+if unset -f : awk command getconf grep hash printf sort test type #2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
   : "f:$?:${LINENO}" #>
   : "Command \\unset -f\\ returned non-zero"
 fi
-if unset command getconf grep hash printf test type #: #2>/dev/null
+if unset awk command getconf grep hash printf sort test type #: #2>/dev/null
 then
   : "t:$?:${LINENO}" #>
 else
@@ -300,11 +324,12 @@ fi
 
 
 :;: "Settings"
+# \set\ and \exit\ are Special Built-ins.
+#set -x #>
 set -a
-set -e
-set -u
-#set -x
 set -C
+set -e #>
+set -u
 
 
 
@@ -313,7 +338,12 @@ unset LD_PRELOAD
 global__yn__output_verbose_on=No
 return_code_for_script=0
 special_variable_zero=${0##*/}
-stdout_05_getconf_a=$( getconf -a )
+stdout_05_getconf_a=$(
+  printf '\n'
+  getconf -a \
+    | awk '$2 != ""' \
+    | sort
+  )
 usage_msg="
   Usage: The first argument may be an option flag. If both \\-b\\
   and \\-v\\ are present, the last one shall apply.
@@ -797,11 +827,13 @@ __make_sure_variable_is_defined_properly__ ()
 #
 __print_only__error_invalid_argument__ ()
 {
-  __print_only__error_stderr__ "Invalid argument" "$1"
+  printf '\n'
+  __print_only__error_stderr__ "Invalid argument per" "$1"
   __print_only__message_stderr__ "$(
       printf 'Try %b%s%b for more information.\n' \
-        '\047' "${special_variable_zero} --help" '\047'
+        '\047' "${special_variable_zero} -h" '\047'
       )"
+  printf '\n'
 }
 
 :   "Define function:    __print_only__results__" #>
@@ -1170,34 +1202,42 @@ do
         else
           : "f:$?:${LINENO}" #>
 
-          # Question: are \cut -c\ and \pathchk -P\ complimentary or
-          # redundant in this case?
+          # Filenames beginning with a hyphen are disallowed
+          #
+          # Note, \cut -c\ and \pathchk -P\ are complimentary in this
+	  # case because \cut\ doesn\t catch \/-foo\ while \pathchk
+	  # -P\ does. Still, you don\t want for both of them to throw
+	  # redundant errors.
+          while true
+          do
+            # Part 1\2.
+            stdout_04_cut=$(
+              printf '%s' "${nN}" \
+                | cut -c 1
+              )
+            if test "-" != "${stdout_04_cut}"
+            then
+              : "t:$?:${LINENO}" #>
+            else
+              : "f:${ec5:=$?}:${LINENO}" #>
+              return_code_for_script=${ec5:=$?}
+              __print_only__error_invalid_argument__ "cut -c 1"
+              return_code_for_script=1
+              break 1
+            fi
 
-          # Filenames beginning with a hyphen are disallowed, part 1\2.
-          stdout_04_cut=$(
-            printf '%s' "${nN}" \
-              | cut -c 1
-            )
-          if test "-" != "${stdout_04_cut}"
-          then
-            : "t:$?:${LINENO}" #>
-          else
-            : "f:${ec5:=$?}:${LINENO}" #>
-            return_code_for_script=${ec5:=$?}
-            __print_only__error_invalid_argument__ "\\cut -c1\\"
-            return_code_for_script=1
-          fi
-
-          # Filenames beginning with a hyphen are disallowed, part 2\2.
-          if pathchk -P -- "${nN}" 1>&2
-          then
-            : "t:$?:${LINENO}" #>
-          else
-            : "f:${ec6:=$?}:${LINENO}" #>
-            return_code_for_script=${ec6:=$?}
-            __print_only__error_invalid_argument__ "\\pathchk -P\\"
-            return_code_for_script=1
-          fi
+            # Part 2\2.
+            if pathchk -P -- "${nN}" 1>&2
+            then
+              : "t:$?:${LINENO}" #>
+            else
+              : "f:${ec6:=$?}:${LINENO}" #>
+              return_code_for_script=${ec6:=$?}
+              __print_only__error_invalid_argument__ "pathchk -P"
+              return_code_for_script=1
+	      break 1
+            fi
+          done
         fi
         ;;
       * )
@@ -1994,7 +2034,10 @@ else
   #    the behavior of pwd is unspecified.\\
   #+  - This \if..fi\ structure is a workaround for errexit and
   #+  xtrace visibility
-  if stderr_cd_P=$( cd -- "${HOME}"; cd -P -- . 2>&1 >/dev/null )
+  if stderr_cd_P=$(
+    cd -- "${HOME}"
+    cd -P -- . 2>&1 >/dev/null
+  )
   then
     : "t:$?:${LINENO}" #>
   else
@@ -2044,7 +2087,7 @@ do
   :;: "The given path must exist in the filesystem"
   #> Script Test input: /dev/qwertyuiop
   #
-  # Note, the \test\ utility is required to perform pathname
+  # Note, the \test\ utility is itself required to perform pathname
   # resolution.
   #
   if test -e "${qQ}"
@@ -2061,11 +2104,11 @@ do
   # Bug? is the algorithm for \dirname\ relevant here?
 
   # Bug? Unfortunately, the outputs of \dirname .\ and \dirname ..\
-  # are the same: \.\. 
+  # are the same: \.\. ...on both Fedora 45 and Debian 13.
 
 
   # Requirements:
-  # - \\existing directory entry\\
+  # - \existing directory entry\
   # - ID predecessor directory.
   unset predecessor_directory
   stdout_10_dirname=$( dirname -- "${qQ}" )
@@ -2103,12 +2146,12 @@ do
       ;;
     * )
       :;: "The value of \\stdout_10_dirname\\ is something else"
-      #   - if pathname does not begin with a slash \/\,
-      #     - then the predecessor of 1st filename in the pathname is
-      #     taken to be either:
-      #       - \A\, the current working directory, or
-      #       - \B\, for \\certain processes\\ ...??... the directory
-      #       identified by a file descriptor. ???
+      #   \\\- if pathname does not begin with a slash \/\,\\\
+      #     \\\- then the predecessor of 1st filename in the pathname is
+      #     taken to be either:\\\
+      #       \\\- \A\, the current working directory, or\\\
+      #       \\\- \B\, for \\certain processes\\ ...??... the directory
+      #       identified by a file descriptor. ??? \\\
       predecessor_directory=${PWD}
       ;;
   esac
@@ -2122,9 +2165,9 @@ do
   
 
   :;: "Is any filenm of \\stdout_10_dirname\\ longer than NAME_MAX?"
-  #   - if any pathname component, ie filename, is longer than
-  #   NAME_MAX,
-  #     - then the process fails and errors out.
+  #   \\\- if any pathname component, ie filename, is longer than
+  #   NAME_MAX,\\\
+  #     \\\- then the process fails and errors out.\\\
 
   stdout_12_awk__val_name_max=$(
     printf '%s\n' "${stdout_05_getconf_a}" \
@@ -2161,29 +2204,39 @@ do
 
   :;: "If a trailing slash exists, final component must be a dir."
   #
-  #   - if pathname contains at least one non-slash character
+  #   \\\if pathname contains at least one non-slash character\\\
+  #
+  # Create a new variable, and remove all forward slashes from the
+  # original string
   stdout_13_tr=$(
     printf '%s\n' "${qQ}" \
       | tr -d '/'
     )
+  # Count the number of characters in the new variable.
   stdout_14_wc_c=$(
     printf '%s\n' "${stdout_13_tr:-}" \
       | wc -c
     )
-  if test 0 -lt "${stdout_14_wc_c:-}"
+  # If the number of remaining characters is greater than zero...
+  if test 0 -lt "${stdout_14_wc_c:?}"
   then
     : "t:$?:${LINENO}" #>
-    #   and ends with one or more trailing slash characters,
+    #   \\\and ends with one or more trailing slash characters,\\\
+    #
+    # Get the final character of the string.
     stdout_15_rev_cut=$(
-      printf '%s' ./existent.sym \
+      printf '%s' "${qQ}" \
         | rev \
         | cut -c 1
       )
-    if test '/' = "${stdout_15_grep:-}"
+    # Is the final character of the string a forward slash...?
+    if test '/' = "${stdout_15_rev_cut:-}"
     then
       : "t:$?:${LINENO}" #>
-      #   then the last pathname component before the trailing slash
-      #   character(s) must be an existing directory.
+      #   \\\then the last pathname component before the trailing slash
+      #   character(s) must be an existing directory.\\\
+      #
+      # ...and does the string represent a directory?
       if test -d "${qQ}"
       then
         : "t:$?:${LINENO}" #>
@@ -2203,7 +2256,8 @@ do
 
   # Buggy?
 
-  #   - If a symbolic link is encountered during pathname resolution...
+  #   \\\- If a symbolic link is encountered during pathname
+  #   resolution\\\
 
   :;: "Does the pathname contain any symlinks?"
   does_pathname_contain_one_symlink=No
@@ -2243,7 +2297,7 @@ do
     fi
   done
 
-  echo not yet implemented
+  printf '%b%s%b: script not yet implemented\n' '\x27' "${qQ}" '\x27'
 
   #   - If a symbolic link is encountered during pathname resolution,
   #     - then behavior Shall depend on:
