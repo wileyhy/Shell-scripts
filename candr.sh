@@ -2,12 +2,10 @@
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
-script_version=26.12.10 # Script is incomplete & unfinished.
+script_version=26-12-11 # Script is incomplete & unfinished.
 #
 #\set -x #>
 \set -eu #>
-#
-#
 #
 #
 #   Manual canonicalization of directories. Output can be in brief or
