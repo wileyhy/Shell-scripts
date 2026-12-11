@@ -42,17 +42,17 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #   - Debian 13 
 #     - candr.sh, version 26.12.10
 #       - bash 5.2.37-2+b10
-#       - dash 0.5.12-12
-#       - rc 1.7.4+97.gceb59bb-5+b1
-#       - csh
-#       - sash 3.8-7+b13
-#       - mksh 59c-41+b2
-#       - ksh93u+m 1.0.10-2
-#       - xonsh 0.19.4+dfsg-1
-#       - fish 4.0.2-1
-#       - elvish 0.21.0-2+b7
-#       - tcsh 6.24.13-2
-#       - zsh 5.9-8+b25
+#       x- dash 0.5.12-12
+#       x- rc 1.7.4+97.gceb59bb-5+b1
+#       x- csh
+#       x- sash 3.8-7+b13
+#       x- mksh 59c-41+b2
+#       x- ksh93u+m 1.0.10-2
+#       x- xonsh 0.19.4+dfsg-1
+#       x- fish 4.0.2-1
+#       x- elvish 0.21.0-2+b7
+#       x- tcsh 6.24.13-2
+#       x- zsh 5.9-8+b25
 
 
 
