@@ -1,8 +1,8 @@
-#!/bin/bash
+#!/bin/sh
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
-script_version=26-12-11 # Script is incomplete & unfinished.
+script_version=26-12-12 # Script is incomplete & unfinished.
 #
 #\set -x #>
 \set -eu #>
@@ -23,36 +23,43 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #     - candr.sh, version 26.12.05:
 #       - bash          bash-5.3.15-2.fc45.x86_64
 #       -   sh(bash)
+#       - busybox ash 	busybox-1.38.0-1.fc45.x86_64 (An Ash variant)
+#       -   sh(busybox)
 #       - dash        	dash-0.5.13.6-1.fc45.x86_64 (Debian Ash)
 #       -   sh(dash)
-#       - zsh         	zsh-5.9.2-3.fc45.x86_64
-#       -   sh(zsh)
-#       - yash        	yash-2.61-2.fc45.x86_64
-#       -   sh(yash)
+#       - ksh93        	ksh-1.0.10-10.fc45.x86_64 (AT&T ksh93)
+#       -   sh(ksh93)
+#       - mksh        	mksh-59c-16.fc45.x86_64 (MirBSD ksh)
+#       -   sh(mksh)
 #       - oksh        	oksh-7.9-2.fc45.x86_64 (OpenBSD ksh, based
 #                         on pdksh)
 #       -   sh(oksh)
-#       - ksh         	ksh-1.0.10-10.fc45.x86_64 (AT&T ksh93)
-#       -   sh(ksh)
-#       - mksh        	mksh-59c-16.fc45.x86_64 (MirBSD ksh)
-#       -   sh(mksh)
-#       - busybox ash 	busybox-1.38.0-1.fc45.x86_64 (An Ash variant)
-#       -   sh(busybox)
+#       - yash        	yash-2.61-2.fc45.x86_64
+#       -   sh(yash)
+#       - zsh         	zsh-5.9.2-3.fc45.x86_64
+#       -   sh(zsh)
 #
 #   - Debian 13 
-#     - candr.sh, version 26.12.10
+#     - candr.sh, version 26.12.12
 #       - bash 5.2.37-2+b10
-#       x- dash 0.5.12-12
-#       x- rc 1.7.4+97.gceb59bb-5+b1
-#       x- csh
-#       x- sash 3.8-7+b13
-#       x- mksh 59c-41+b2
-#       x- ksh93u+m 1.0.10-2
-#       x- xonsh 0.19.4+dfsg-1
-#       x- fish 4.0.2-1
-#       x- elvish 0.21.0-2+b7
-#       x- tcsh 6.24.13-2
-#       x- zsh 5.9-8+b25
+#       -   sh(bash)
+#       - busybox-static 1:1.37.0-6+b9
+#       -   sh(busybox)
+#       - dash 0.5.12-12
+#       -   sh(dash)
+#       - mksh 59c-41+b2
+#       -   sh(mksh)
+#       - ksh93u+m 1.0.10-2
+#       -   sh(ksh93)
+#       - zsh 5.9-8+b25
+#       -   sh(zsh)
+#       X- rc 1.7.4+97.gceb59bb-5+b1
+#       X- csh
+#       X- sash 3.8-7+b13
+#       X- xonsh 0.19.4+dfsg-1
+#       X- fish 4.0.2-1
+#       X- elvish 0.21.0-2+b7
+#       X- tcsh 6.24.13-2
 
 
 
@@ -86,6 +93,16 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #     write a warning to Stderr. See spec. on \dirname\.
 #     - Special Built-ins per Posix \08 -- break : continue . eval
 #     exec exit export readonly return set shift times trap unset
+#
+#   - \:\
+#     - On Debian 13
+#     	- ksh93u+m version 1.0.10-2, \unset -f\ prints an error when
+#     	\:\ is an argument.
+#       - zsh version 5.9-8+b25, for \unset [no arguments]\,
+#       including \:\ causes a fatal syntax error: \\invalid
+#       parameter name\\.
+#     - On Fedora 45 in \dash\, \unset [no options]\ cannot handle
+#     \:\ as a variable name.
 #
 #   - \!\
 #     - The \!\ keyword doesn\t print in xtrace in bash
@@ -124,7 +141,10 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #   - \dash\
 #     - \eval\ cannot accept the string \--\ to signify end of
 #     options.
-#     - \unset [no options]\ cannot handle \:\ as a variable name.
+#     - On Fedora 45 in \dash\, \unset [no options]\ cannot handle
+#     \:\ as a variable name.
+#     - In Debian 13, \dash\ version ~0.5.11-ish, there\s a bug
+#     where LINENO by default doesn\t have a value.
 #
 #   - \enable\
 #     - \enable\ is not Posix at all, 2008-2024, and is installed.
@@ -151,6 +171,14 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #     but that doesn\t necessarily mean that other implementations
 #     do also. The Posix \08 spec. of \id\ doesn\t mention
 #     /etc/passwd at all.
+#
+#   - \ksh93\
+#     - On Debian 13, ksh93u+m version 1.0.10-2, \unset -f\ prints an
+#     error when \:\ is an argument.
+#
+#   - \mksh\
+#     - On Debian 13, \mksh\ version 59c-41+b2 doesn\t have \type\;
+#     \command -V\ is used as a replacement.
 #
 #   - \oksh\
 #     - evidently, \hash\ is not available.
@@ -182,7 +210,9 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #     - In POSIX \08, for printing functions use \type\. The \set\
 #     built-in does\t print them yet, as it does in version 5.3 of
 #     Bash.
-#     - The \-P\ option to \type\ is not portable.
+#     - The \-P\ option to \type\ is not portable.  
+#     - On Debian 13, \mksh\ version 59c-41+b2 doesn\t have \type\;
+#     \command -V\ is used as a replacement.
 #  
 #   - \unset\
 #     - In Busybox 1.37, \unset\ without \-f\ doesn\t unset
@@ -208,6 +238,12 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #     - \command\ cannot find built-ins, apparently.
 #     - \time\ in Zsh is a Reserved Word and does not have the \-p\
 #     option.
+#     - in Debian 13, \zsh\ version 5.9-8+b25
+#       - \LINENO\ is a readonly variable.
+#       - \unset -f\ prints \\no such hash table element\\ for any
+#       string which is not a function; per testing, it\s quiet for
+#       actual functions, though. So the \2>/dev/null\ is used, and
+#       the \:\s are included in the \unset\ commands again.
 #
 #   - BASH_ENV
 #     - In Bash 5.3, the BASH_ENV parameter is sourced by non-
@@ -223,6 +259,10 @@ script_version=26-12-11 # Script is incomplete & unfinished.
 #
 #   - LINENO
 #     - LINENO does exist in Posix \08.
+#     - in Debian 13, \zsh\ version 5.9-8+b25, \LINENO\ is a readonly
+#     variable
+#     - In Debian 13, \dash\ version ~0.5.11-ish, there\s a bug
+#     where LINENO by default doesn\t have a value.
 #
 #   - POSIXLY_CORRECT
 #     - Also, it appears that POSIXLY_CORRECT also DNE exist in
@@ -276,27 +316,32 @@ IFS='
 \set -f # Disable pathname expansion, per spec. on \env\.
 \unalias -a
 
-#+ Workaround for bug in Dash version ~0.5.11-ish
-LINENO=${LINENO:=00}
-
 # In Solaris \sh\, \unset\ does\t have \-f\.
 #
 # \unset\ and \:\ are Special Built-ins.
-#
-#+ Workaround for errexit.
-if unset -f : awk command getconf grep hash printf sort test type #2>/dev/null
+if unset -f : awk command getconf grep hash printf sort test 2>/dev/null
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO:-00}:a0" #>
 else
-  : "f:$?:${LINENO}" #>
+  : "f:$?:${LINENO:-00}:a1" #>
   : "Command \\unset -f\\ returned non-zero"
 fi
-if unset awk command getconf grep hash printf sort test type #: #2>/dev/null
+# Note, do not silence Stderr for this second \unset\ command.
+if unset awk command getconf grep hash printf sort test
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO:-00}:b0" #>
 else
-  : "f:$?:${LINENO}" #>
+  : "f:$?:${LINENO:-00}:b1" #>
   : "Command \\unset\\ returned non-zero"
+fi
+
+#+ Workaround for bug in Dash version ~0.5.11-ish
+if test -n "${LINENO:-}"
+then
+  : "t:$?:${LINENO:-00}"
+else
+  : "f:$?:${LINENO:-}"
+  LINENO=${LINENO:=00}
 fi
 
 # PATH could be set as RO.
@@ -308,9 +353,9 @@ POSIXLY_CORRECT=Yes
 LC_ALL=C
 if PATH="$( command -p getconf PATH ):${PATH:-.}"
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO}:c0" #>
 else
-  : "f:$?:${LINENO}" #>
+  : "f:$?:${LINENO}:c1" #>
   printf '%s: Notice: Assignment to variable failed: %s\n' \
     "$0" "PATH" 1>&2
   printf '%s: Value of variable %s: <%s>\n' \
@@ -376,7 +421,10 @@ unset \
 #
 __check_for_function_definition__ ()
 {
-  type "$1" \
+  # Note, caller is expecting pipeline to end with \grep\, for exit
+  # code
+  command -V "$1" \
+    | head -n 1 \
     | grep "function" >/dev/null
 }
 
@@ -463,7 +511,7 @@ __unset_user_functions__ ()
   #> Debug
   #:;: #>
   #_unset_user_functions__ "__reset_xtrace__" #>
-  #type __reset_xtrace__ #>
+  #command -V __reset_xtrace__ #>
   #exit "${LINENO}" #>
 
 
@@ -888,7 +936,7 @@ __print_only__results__ ()
 }
   #>
   #_reset_xtrace__ () { :; } #>
-  #type __reset_xtrace__ #>
+  #command -V __reset_xtrace__ #>
   #:;: #>
   #>
   #> Script Testing
@@ -908,32 +956,32 @@ __print_only__results__ ()
 # shellcheck disable=SC2269
 if command -v hash >/dev/null 2>&1
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO}:d0" #>
   stdout_00_hash=$( hash )
   if test -n "${stdout_00_hash}"
   then
-    : "t:$?:${LINENO}" #>
+    : "t:$?:${LINENO}:e0" #>
     #+ Workaround for errexit; informative in xtrace.
     if hash -r
     then
-      : "t:$?:${LINENO}" #>
+      : "t:$?:${LINENO}:f0" #>
     else
-      : "f:$?:${LINENO}" #>
+      : "f:$?:${LINENO}:f1" #>
     fi
     stdout_01_hash=$( hash )
     if test -n "${stdout_01_hash}"
     then
-      : "t:$?:${LINENO}" #>
+      : "t:$?:${LINENO}:g0" #>
     else
-      : "f:$?:${LINENO}" #>
+      : "f:$?:${LINENO}:g1" #>
       printf '%s: %s: %s\n' \
         "$0" "Command failed." "\\hash -r\\" 1>&2
       PATH=${PATH}
     fi
-  else : "f:$?:${LINENO}" #>
+  else : "f:$?:${LINENO}:e1" #>
   fi
 else
-  : "f:$?:${LINENO}" #>
+  : "f:$?:${LINENO}:d1" #>
   PATH=${PATH}
 fi
 
@@ -966,7 +1014,6 @@ __check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
   "sh" \
   "test" \
   "true" \
-  "type" \
   "unalias"
 
 # Built-ins: Special and Regular
@@ -1429,7 +1476,6 @@ __input_required__ "$@"
 # [x] for Posix \08 Utility \trap\ (effects Command Execution Env)
 #             --
 # [ ] for Posix \08 Utility \true\
-# [ ] for Posix \08 Utility \type\
 # [ ] for Posix \08 Utility \umask\ (effects Command Execution Env)
 #             LANG
 #             LC_ALL
@@ -2253,6 +2299,7 @@ do
   fi
 
   # Buggy?
+  set -x
 
   #   \\\- If a symbolic link is encountered during pathname
   #   resolution\\\
@@ -2295,7 +2342,7 @@ do
     fi
   done
 
-  printf '%b%s%b: script not yet implemented\n' '\x27' "${qQ}" '\x27'
+  printf '%b%s%b: script not yet implemented\n' '\047' "${qQ}" '\047'
 
   #   - If a symbolic link is encountered during pathname resolution,
   #     - then behavior Shall depend on:
