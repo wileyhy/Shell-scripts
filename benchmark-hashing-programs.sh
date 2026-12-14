@@ -211,7 +211,7 @@ then
   if rm -f -- "${zero_file}"
   then
     : "t:$?:${LINENO}" #>
-    > "${zero_file}"
+    true > "${zero_file}"
   else
     : "f:$?:${LINENO}" #>
     printf '\rm\ failed; exiting.\n'
