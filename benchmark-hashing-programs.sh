@@ -3,7 +3,7 @@
 # shellcheck disable=SC2292
 #
 #   Script is finished - 28 Oct 2026 WY
-    script_version="26.12.06"
+    script_version="26.12.13"
 
 iterations=1000
 export iterations
@@ -65,10 +65,8 @@ zero_file_size=4096
   #> Debugging
   #set -x #>
   set -e #>
-  set -u #>
-  set -C #>
-  #:
-  #:
+  set -u
+  set -C
 
 
 # Variables
@@ -104,7 +102,8 @@ EOF
                                   #list separated by commas
 use_insecure_hashes=No
 special_parameter_zero=${0##*/}
-zero_file=/tmp/block-file.zero
+zero_file=/tmp/block-file_$(( $$ + ${RANDOM} )).zero
+readonly zero_file
   #>
   #exit $LINENO #>
 
@@ -160,9 +159,7 @@ then
   done
 #else : "f:$?:${LINENO}" #>
 fi
-#:
-#:
-#:
+
 # Known hashing programs
   #codeblocks \ #> Debugging
 set -- \
@@ -181,14 +178,14 @@ then
   sum
 #else : "f:$?:${LINENO}" #>
 fi
-#:
   #> Debugging
   #:;:;: #>
   #exit "${LINENO}" #>
   #reset #>
   #set -x #>
-  #:
-  #:
+
+  # Bug, you don\t want to remove a symlink or a non-file file.
+
 # Test file
 if [ -f "${zero_file}" ]
 then
@@ -196,29 +193,26 @@ then
   # If the test file already exists then remove it.
   if rm -f -- "${zero_file}"
   then
-    #: "t:$?:${LINENO}" #>
-    :
+    : "t:$?:${LINENO}" #>
+    > "${zero_file}"
   else
-    #: "f:$?:${LINENO}" #>
+    : "f:$?:${LINENO}" #>
     printf '\rm\ failed; exiting.\n'
     exit "${LINENO}"
   fi
 #else : "f:$?:${LINENO}" #>
 fi
-#:
+
 # (Re-)write the test file.
-if dd if=/dev/zero of="${zero_file}" bs="${zero_file_size}" count=1 \
-  2>/dev/null
+if ! dd if=/dev/zero bs="${zero_file_size}" count=1 \
+  >>"${zero_file}"  2>/dev/null
 then
-  #: "t:$?:${LINENO}" #>
-  :
-else
-  #: "f:$?:${LINENO}" #>
+  : "!f:$?:${LINENO}" #>
   printf '\dd\ failed; exiting.\n'
   exit "${LINENO}"
+#else : "!t:$?:${LINENO}" #>
 fi
-#:
-#:
+
 # Output: pretty vs terse: For pretty output, print a header.
 #
 if [ "No" = "${enable_terse_output}" ]
@@ -229,100 +223,85 @@ then
     "${zero_file_size}" "${iterations}"
 #else : "f:$?:${LINENO}" #>
 fi
-#:
   #exit "${LINENO}" #>
   #set -x #>
-  #:
-  #:
+
 # Test each hash binary
 for hH
 do
   # Gather info
-  if stdout__command_v=$( command -v "${hH}" )
+  if ! stdout__command_v=$( command -v "${hH}" )
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  #else : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
-  if [ -n "${stdout__command_v}" ]
+
+  if [ -z "${stdout__command_v}" ] # (! -n)
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  else
-    #: "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     printf '#\tFile not found: <%s>\n' "${hH}"
     continue
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
-  if stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
+
+  if ! stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  #else : "f:$?:${LINENO}" #>
+    : "f!:$?:${LINENO}" #>
+  #else : "t!:$?:${LINENO}" #>
   fi
-  #:
+
   # Binary file must exist, and must have executable bit enabled.
-  if [ -n "${stdout__realpath_e}" ]
+  if [ -z "${stdout__realpath_e}" ] # (! -n)
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  else
-    #: "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     printf '#\t\tFile not found: <%s>\n' "${hH}"
     continue
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
-  if [ -x "${stdout__realpath_e}" ]
+
+  if [ ! -x "${stdout__realpath_e}" ]
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  else
-    #: "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     printf '#\t\tExecutable file not found: <%s>\n' "${hH}"
     continue
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
-  if original_software_package=$( rpm -qf "${stdout__realpath_e}" )
+
+  if ! original_software_package=$( rpm -qf "${stdout__realpath_e}" )
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  #else : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
-  if [ -n "${original_software_package}" ]
+
+  if [ -z "${original_software_package}" ] # (! -n)
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  else
-    #: "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     printf '#\t\tOriginal software package not found: <%s>\n' "${hH}"
     continue
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
+
   # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
-  if original_software_package_basename=$(
+  if ! original_software_package_basename=$(
     printf '%s\n' "${original_software_package}" \
       | sed 's,-[0-9]\+\..*.\(x86_64\|noarch\),,g'
     )
   then
-    #: "t:$?:${LINENO}" #>
-    :
-  else
-    #: "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     original_software_package_basename=${original_software_package}
+  #else : "!t:$?:${LINENO}" #>
   fi
-  #:
+
   # Re-define loop variable \hH\ with output of \realpath\
   hH=${stdout__realpath_e}
   export hH
-  #:
+
   # Turn off xtrace
   case $- in
     *x* ) : set +x ;;
     * ) :;;
   esac
-  #:
+
   # (Re)set index variable
   iI=0
   export iI
@@ -415,7 +394,7 @@ do
     # Print a section header
     printf '#\t%-16s\t%s\n' \
       "${stdout__realpath_e}" "${original_software_package_basename}"
-    #:
+
     # Print data
     printf '#\t\t%-20s\telapsed time, real\n' "${elapsed_time}"
     #printf '#\t\t%s seconds\n' "${seconds}" #>
@@ -446,19 +425,16 @@ do
       "ns/B"
       #"${os}" ${real}" "${user}" "${sys}" #>
   fi
-  #:
 done
 
 
 # Clean up
-if rm -f -- "${zero_file}"
+if ! rm -f -- "${zero_file}"
 then
-  #: "t:$?:${LINENO}" #>
-  :
-else
-  #: "f:$?:${LINENO}" #>
+  : "!f:$?:${LINENO}" #>
   printf '\rm\ failed; exiting.\n'
   exit "${LINENO}"
+#else : "!t:$?:${LINENO}" #>
 fi
 
 # A verbose message
