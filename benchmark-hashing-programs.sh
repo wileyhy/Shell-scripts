@@ -1,15 +1,16 @@
 #!/bin/sh
 # benchmark-hashing-programs.sh
-# shellcheck disable=SC2292
+# shellcheck disable=SC2292,SC2311
 #
 #   Script is finished - 28 Oct 2026 WY
-    script_version="26.12.13"
+    script_version="26.12.14"
 
-iterations=100
+target_file_size=1024 # Size of the file to be hashed repeatedly.
+iterations=100        # Number of such iterations.
 export iterations
-zero_file_size=1024
 
-#
+  # Bug, terse needs a header.
+
 # (c) 2025,2026 Wiley Young, MIT license
 #
 # Compare hash speeds at nanoseconds per byte, averaged over
@@ -65,20 +66,24 @@ zero_file_size=1024
   #> Debugging
   #set -x #>
   set -e #>
-  set -u
-  set -C
 
+# Settings  
+set -u # Nounset
+set -C # Noclobber (Do not remove)
 
 # Variables
 #
-enable_terse_output=No
+enable_terse_output=No # Vebose output is the default
   #: Dollar #>
   #: "$( readlink /proc/$$/exe )" #>
-  #>            <<< bash ./script.sh with #!/bin/env sh # ksh93
-  #>            <<< bash ./script.sh with #!/bin/sh     # ksh93
-  #>            <<< #!/bin/env bash                     # ksh93
-  #>            <<< #!/bin/bash                         # ksh93
-interpreter=$( readlink /proc/$$/exe )
+  #>
+  #> These forms worked with both \bash\ and \ksh93\.
+  #>            bash ./script.sh  with  #!/bin/env sh
+  #>            bash ./script.sh  with  #!/bin/sh
+  #>            ./script.sh       with  #!/bin/env bash
+  #>            ./script.sh       with  #!/bin/bash
+
+interpreter=$( readlink /proc/$$/exe ) # For use in terse output.
 usage_message=$(
 cat <<-\EOF
   Usage:
@@ -91,27 +96,157 @@ cat <<-\EOF
   Options and operands should be separated by a space.
 EOF
 )
+        # Work in Progress
+        #
         #--urandom     | -U      Source of test data: /dev/urandom
         #--devzero     | -Z      Source of test data: /dev/zero [Default]
-
         #--filename    | -f      Filename of test file
-
         #--iterations  | -i      Number of iterations; can be a list
                                   #separated by commas
         #--size-file   | -s      Size of test file in bytes; can be a
                                   #list separated by commas
 
+special_parameter_zero=${0##*/} # For use in error messages. 
+use_insecure_hashes=No          # Known insecure will be used
+                                # automatically if no other hashes
+                                # are available.
+
+# Make sure at least one known hash program exists on disk.
+#
+# Define a newline separated list of on-disk hash programs.
+unset list__hash_programs
+for cM in \
+  "b2sum" \
+  "sha512sum" \
+  "sha384sum" \
+  "sha256sum" \
+  "sha224sum" \
+  "sha1sum" \
+  "md5sum" \
+  "cksum" \
+  "sum"
+do
+  if command -v "${cM}" >/dev/null
+  then
+    : "t:$?:${LINENO}" #>
+    if [ -z "${list__hash_programs:-}" ]
+    then
+      : "t:$?:${LINENO}"
+      list__hash_programs=$(
+        printf '%s\n' "${cM}"
+      )
+    else
+      : "f:$?:${LINENO}"
+      list__hash_programs=$(
+        printf '%s\n%s\n' "${list__hash_programs}" "${cM}"
+      )
+    fi
+  else
+    : "f:$?:${LINENO}" #>
+    continue
+  fi
+done
+
+# Make an unpredictable filename.
+#
+# Make a series of random-ish integers; store them in variables.
+#
+# Based on the number of hash programs available, select which hash
+# programs are used for each of the first x4 random-ish variables.
+count__hash_programs=$(
+  printf '%s\n' "${list__hash_programs:-}" \
+    | grep -c '[[:graph:]]'
+  )
+
+: "Function definition: __printf_sed__"
+# Print the [integer]th item in a list.
+#
+# Usage:  __printf_sed__ [integer]
+#
+__printf_sed__ ()
+{
+  printf '%s' "${list__hash_programs}" \
+    | sed -n "${1}p"
+}
+
+if [ "${count__hash_programs}" -ge 4 ]
+then
+  : "t:$?:${LINENO}" #>
+  program_0=$( __printf_sed__ 1 ) # Hash program 1st in list
+  program_1=$( __printf_sed__ 2 ) # 2nd in list
+  program_2=$( __printf_sed__ 3 ) # 3rd
+  program_3=$( __printf_sed__ 4 ) # 4th
+else
+  : "f:$?:${LINENO}" #>
+  use_insecure_hashes=Yes # For use in the benchmark comparisons 
+                          # later in the script.
+
+  if [ $# -ge 1 ]
+  then
+    : "t:$?:${LINENO}" #>
+    program_0=$( __printf_sed__ 1 ) # All x4 get the 1st program
+                                    # on the list.
+    program_1=$( __printf_sed__ 1 )
+    program_2=$( __printf_sed__ 1 )
+    program_3=$( __printf_sed__ 1 )
+  else
+    : "f:$?:${LINENO}" #>
+    printf 'No known hash programs have been installed; exiting.\n'
+    exit 2
+  fi
+fi
+
+arg__cut_c="3-10" # The integer range for \cut -c\
+iI=7              # An iterator variable to give some variation to
+                  # the output in case there\s only one hash program
+                  # available.
+
+: "Function definition: __cut_sed__"
+# Centralized defining of \sed\ expressions, for consistency.
+#
+# Usage:   __cut_sed__ [no arguments]
+#
+__cut_sed__ ()
+{
+  cut -c "${arg__cut_c}" \
+    | sed -e 's,^0*,,' -e 's,[- ],,g'
+}
+
+
+: "Function definition: __make_randomish__"
+# Usage:    __make_randomish__ [name of hash program]
+#
+# Use a hash program to turn a PID into a random-like integer.
+__make_randomish__ ()
+{
+  # In the \printf\ command, the Dollar Special Variable, \$$\, and
+  # the \iI\ iterator are concatenated.
+  #
+  # In the \awk\ command, the alphabetic characters are removed from
+  # the hash value.
+  printf '%d\n' "${$}${iI}" \
+    | command -p "$1" \
+    | awk '{ var1  =  $1; var2  =  gensub( /[A-Za-z]/, "", "g", var1 ); print var2 }' \
+    | __cut_sed__
+}
+
   : "Dollar: $$" #>
-use_insecure_hashes=No
-special_parameter_zero=${0##*/}
-zero_file=/tmp/block-file_$((
-    $((
-      ( $$ * $RANDOM ) % $RANDOM
-    ))  *  $((
-      ( $$ * $RANDOM ) % $RANDOM
-    ))
-  )).zero
-readonly zero_file
+
+# In the \sed\ command, remove any leading zeros and any negation
+# signs.
+rand_0=$( __make_randomish__ "${program_0}" ); iI=$(( iI + 1 ))
+rand_1=$( __make_randomish__ "${program_1}" ); iI=$(( iI + 1 ))
+rand_2=$( __make_randomish__ "${program_2}" ); iI=$(( iI + 1 ))
+rand_3=$( __make_randomish__ "${program_3}" ); iI=$(( iI + 1 ))
+rand_4=$(
+  printf '%d\n' $((
+    $((  ( $$ * rand_3 )  % rand_0  )) * 
+    $((  ( $$ * rand_1 )  % rand_2  ))
+  )) \
+  | __cut_sed__
+)
+target_file="/tmp/block-file_${rand_4}.dd"
+readonly target_file
   #>
   #exit $LINENO #>
 
@@ -204,14 +339,14 @@ fi
   # Bug, you don\t want to remove a symlink or a non-file file.
 
 :;: "Test file"
-if [ -f "${zero_file}" ]
+if [ -f "${target_file}" ]
 then
   #: "t:$?:${LINENO}" #>
   :;: "If the test file already exists then remove it"
-  if rm -f -- "${zero_file}"
+  if rm -f -- "${target_file}"
   then
     : "t:$?:${LINENO}" #>
-    true > "${zero_file}"
+    true > "${target_file}"
   else
     : "f:$?:${LINENO}" #>
     printf '\rm\ failed; exiting.\n'
@@ -221,8 +356,8 @@ then
 fi
 
 :;: "(Re-)write the test file"
-if ! dd if=/dev/zero bs="${zero_file_size}" count=1 \
-  >>"${zero_file}"  2>/dev/null
+if ! dd if=/dev/zero bs="${target_file_size}" count=1 \
+  >>"${target_file}"  2>/dev/null
 then
   : "!f:$?:${LINENO}" #>
   printf '\dd\ failed; exiting.\n'
@@ -238,7 +373,7 @@ then
   #: "t:$?:${LINENO}" #>
   # Initial output
   printf '# Hashing %d bytes for %d iterations\n' \
-    "${zero_file_size}" "${iterations}"
+    "${target_file_size}" "${iterations}"
 #else : "f:$?:${LINENO}" #>
 fi
   #exit "${LINENO}" #>
@@ -247,10 +382,13 @@ fi
 :;: "Test each hash binary"
 for hH
 do
+  # At which if..fi would a missing binary trigger \continue\?
+
   :;: "Gather info"
   if ! stdout__command_v=$( command -v "${hH}" )
   then
     : "!f:$?:${LINENO}" #>
+    continue
   #else : "!t:$?:${LINENO}" #>
   fi
 
@@ -350,7 +488,7 @@ do
             command -p "$1" "$2" >/dev/null 2>&1
             iI=$( expr "${iI}" + 1 )
           done 2>&1 \
-            | tail -n 3' sh "${hH}" "${zero_file}"
+            | tail -n 3' sh "${hH}" "${target_file}"
       } 2>&1
     )
   }
@@ -394,7 +532,7 @@ do
   )
   seconds_per_byte=$(
     printf 'scale=%d; %s / %s\n' \
-        "${bc_scale}" "${seconds}" "${zero_file_size}" \
+        "${bc_scale}" "${seconds}" "${target_file_size}" \
       | bc -s --
   )
   nanoseconds_per_byte=$(
@@ -445,7 +583,7 @@ do
       "${interpreter}" \
       "${hH}" \
       "${original_software_package_basename}" \
-      "${zero_file_size}" \
+      "${target_file_size}" \
       "B" \
       "Z" \
       "${iterations}" \
@@ -459,7 +597,7 @@ done
 
 
 :;: "Clean up"
-if ! rm -f -- "${zero_file}"
+if ! rm -f -- "${target_file}"
 then
   : "!f:$?:${LINENO}" #>
   printf '\rm\ failed; exiting.\n'
