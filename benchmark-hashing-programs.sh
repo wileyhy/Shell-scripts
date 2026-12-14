@@ -116,7 +116,7 @@ readonly zero_file
   #exit $LINENO #>
 
 
-# Parse input
+#:;: "Parse input"
 #
 if [ 0 -ne $# ]
 then
@@ -128,39 +128,48 @@ then
     # be needed.
     case "${aA}" in
       --[Hh]elp | --[Hh]* | -[Hh] | -*[Hh]* )
+        #: "\\case\\ branch: --help"
         printf '%s\n' "${usage_message}"
         exit 1
         ;;
       --[Vv]ersion | --[Vv]ers* | -V | -*V* )
+        #: "\\case\\ branch: --version"
         printf '%s: Version: %s\n' \
           "${special_parameter_zero}" "${script_version=}"
         exit 1
         ;;
       --terse | --t* | -t | -*t* )
+        #: "\\case\\ branch: --terse"
         # Defined as \No\ in section on Variables, above
         enable_terse_output=Yes
         continue
         ;;
       --insecure | --[Ii]* | -I | -*I*)
+        #: "\\case\\ branch: --insecure"
         use_insecure_hashes=Yes
         ;;
       * )
         continue
         ;;
       #--urandom | --u* | -U )
+        #: "\\case\\ branch: --urandom"
         #continue
         #;;
       #--devzero | --d* | -Z )
+        #: "\\case\\ branch: --devzero"
         #continue
         #;;
       # Bug, \-i\ means case insensitive
       #--iterations | --i* | -i )
+        #: "\\case\\ branch: --iterations"
         #continue
         #;;
       #--size-file | --si* | -s )
+        #: "\\case\\ branch: --size-file"
         #continue
         #;;
       #--filename | --f* | -f )
+        #: "\\case\\ branch: --filename"
         #continue
         #;;
     esac
@@ -194,11 +203,11 @@ fi
 
   # Bug, you don\t want to remove a symlink or a non-file file.
 
-# Test file
+#:;: "Test file"
 if [ -f "${zero_file}" ]
 then
   #: "t:$?:${LINENO}" #>
-  # If the test file already exists then remove it.
+  #:;: "If the test file already exists then remove it"
   if rm -f -- "${zero_file}"
   then
     : "t:$?:${LINENO}" #>
@@ -211,7 +220,7 @@ then
 #else : "f:$?:${LINENO}" #>
 fi
 
-# (Re-)write the test file.
+#:;: "(Re-)write the test file"
 if ! dd if=/dev/zero bs="${zero_file_size}" count=1 \
   >>"${zero_file}"  2>/dev/null
 then
@@ -223,6 +232,7 @@ fi
 
 # Output: pretty vs terse: For pretty output, print a header.
 #
+#:;: "Is \\enable_terse_output\\ equal to \No\?"
 if [ "No" = "${enable_terse_output}" ]
 then
   #: "t:$?:${LINENO}" #>
@@ -234,16 +244,17 @@ fi
   #exit "${LINENO}" #>
   #set -x #>
 
-# Test each hash binary
+#:;: "Test each hash binary"
 for hH
 do
-  # Gather info
+  #:;: "Gather info"
   if ! stdout__command_v=$( command -v "${hH}" )
   then
     : "!f:$?:${LINENO}" #>
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Is \\stdout__command_v\\ of non-zero length?" 
   if [ -z "${stdout__command_v}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -252,6 +263,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Get canonicalized pathname"
   if ! stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
   then
     : "f!:$?:${LINENO}" #>
@@ -259,6 +271,8 @@ do
   fi
 
   # Binary file must exist, and must have executable bit enabled.
+  #
+  #:;: "Is \\stdout__realpath_e\\ of non-zero length?"
   if [ -z "${stdout__realpath_e}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -267,6 +281,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Is \\stdout__realpath_e\\ executable?"
   if [ ! -x "${stdout__realpath_e}" ]
   then
     : "!f:$?:${LINENO}" #>
@@ -275,12 +290,14 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Get \\original_software_package\\ of found executable"
   if ! original_software_package=$( rpm -qf "${stdout__realpath_e}" )
   then
     : "!f:$?:${LINENO}" #>
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Is \\original_software_package\\ of non-zero length?"
   if [ -z "${original_software_package}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -289,6 +306,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
+  #:;: "Get basename of \\original_software_package\\"
   # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
   if ! original_software_package_basename=$(
     printf '%s\n' "${original_software_package}" \
@@ -300,16 +318,18 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  # Re-define loop variable \hH\ with output of \realpath\
+  #:;: "Re-define loop variable \hH\ with output of \realpath\"
   hH=${stdout__realpath_e}
   export hH
 
-  # Turn off xtrace
+  #:;: "Turn off xtrace"
   case $- in
     *x* ) : set +x ;; #<<< Remove \:\ after debugging! #>
     * ) :;;
   esac
 
+  #:;: "Run iterations and capture output of \\command -p time\\"
+  #
   # (Re)set index variable
   iI=0
   export iI
@@ -334,15 +354,16 @@ do
       } 2>&1
     )
   }
-
     #> Debugging
     #set -x
     #printf 'tT: <%s>\n\n' "${tT}" #>
     #exit "${LINENO}" #>
     #set -x #>
 
-  # In case one wants to run the numbers against any of the three
-  # measurements.
+  #:;: "Get the data in usable form"
+  #
+  # All three data points are captured, in case one wants to run
+  # the numbers against any of the three measurements.
   real=$(
     printf '%s' "${tT}" \
       | awk '/real/ { print $2 }'
@@ -355,14 +376,14 @@ do
     printf '%s' "${tT}" \
       | awk '/sys/  { print $2 }'
     )
-
     #> Debugging
     #echo "real: ${real}" #>
     #echo "user: ${user}" #>
     #echo "sys: ${sys}" #>
     #exit "${LINENO}" #>
 
-  # Use \bc\ for floating point arithmetic.
+  #:;: "Use \\bc\\ for floating point arithmetic"
+  #
   # Note, \bc\ requires a trailing newline in its input.
   bc_scale=24
   elapsed_time=${real}
@@ -394,10 +415,11 @@ do
 
   # Output: pretty vs terse: For pretty output, print a header.
   #
+  #:;: "Does \\enable_terse_output\\ equal \\No\\?"
   if [ "No" = "${enable_terse_output}" ]
   then
     #: "t:$?:${LINENO}" #>
-    # Pretty printing
+    #:;: "Pretty printing"
     #
     # Print a section header
     printf '#\t%-16s\t%s\n' \
@@ -412,7 +434,7 @@ do
       "${nanoseconds_per_byte}"
   else
     #: "f:$?:${LINENO}" #>
-    # Print terse data.
+    #:;: "Print terse data"
     #
     # interpreter hash-program source-pkg zero-file-size iterations elapsed-time nano
     # [OS real user sys]
@@ -436,7 +458,7 @@ do
 done
 
 
-# Clean up
+#:;: "Clean up"
 if ! rm -f -- "${zero_file}"
 then
   : "!f:$?:${LINENO}" #>
