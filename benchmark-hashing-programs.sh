@@ -318,7 +318,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  :;: "Re-define loop variable \hH\ with output of \realpath\"
+  :;: "Re-define loop variable \hH\ with output of \\realpath\\"
   hH=${stdout__realpath_e}
   export hH
 
