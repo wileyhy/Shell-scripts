@@ -100,6 +100,8 @@ EOF
                                   #separated by commas
         #--size-file   | -s      Size of test file in bytes; can be a
                                   #list separated by commas
+
+  : "Dollar: $$" #>
 use_insecure_hashes=No
 special_parameter_zero=${0##*/}
 zero_file=/tmp/block-file_$(( $$ + ${RANDOM} )).zero
