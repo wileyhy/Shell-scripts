@@ -5,9 +5,9 @@
 #   Script is finished - 28 Oct 2026 WY
     script_version="26.12.13"
 
-iterations=1000
+iterations=100
 export iterations
-zero_file_size=4096
+zero_file_size=1024
 
 #
 # (c) 2025,2026 Wiley Young, MIT license
