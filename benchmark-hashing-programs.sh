@@ -298,7 +298,7 @@ do
 
   # Turn off xtrace
   case $- in
-    *x* ) : set +x ;;
+    *x* ) : set +x ;; #<<< Remove \:\ after debugging! #>
     * ) :;;
   esac
 
