@@ -104,7 +104,13 @@ EOF
   : "Dollar: $$" #>
 use_insecure_hashes=No
 special_parameter_zero=${0##*/}
-zero_file=/tmp/block-file_$(( $$ + ${RANDOM} )).zero
+zero_file=/tmp/block-file_$((
+    $((
+      ( $$ * $RANDOM ) % $RANDOM
+    ))  *  $((
+      ( $$ * $RANDOM ) % $RANDOM
+    ))
+  )).zero
 readonly zero_file
   #>
   #exit $LINENO #>
