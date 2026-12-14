@@ -116,7 +116,7 @@ readonly zero_file
   #exit $LINENO #>
 
 
-#:;: "Parse input"
+:;: "Parse input"
 #
 if [ 0 -ne $# ]
 then
@@ -196,18 +196,18 @@ then
 #else : "f:$?:${LINENO}" #>
 fi
   #> Debugging
-  #:;:;: #>
+  :;:;: #>
   #exit "${LINENO}" #>
   #reset #>
   #set -x #>
 
   # Bug, you don\t want to remove a symlink or a non-file file.
 
-#:;: "Test file"
+:;: "Test file"
 if [ -f "${zero_file}" ]
 then
   #: "t:$?:${LINENO}" #>
-  #:;: "If the test file already exists then remove it"
+  :;: "If the test file already exists then remove it"
   if rm -f -- "${zero_file}"
   then
     : "t:$?:${LINENO}" #>
@@ -220,7 +220,7 @@ then
 #else : "f:$?:${LINENO}" #>
 fi
 
-#:;: "(Re-)write the test file"
+:;: "(Re-)write the test file"
 if ! dd if=/dev/zero bs="${zero_file_size}" count=1 \
   >>"${zero_file}"  2>/dev/null
 then
@@ -232,7 +232,7 @@ fi
 
 # Output: pretty vs terse: For pretty output, print a header.
 #
-#:;: "Is \\enable_terse_output\\ equal to \No\?"
+:;: "Is \\enable_terse_output\\ equal to \No\?"
 if [ "No" = "${enable_terse_output}" ]
 then
   #: "t:$?:${LINENO}" #>
@@ -244,17 +244,17 @@ fi
   #exit "${LINENO}" #>
   #set -x #>
 
-#:;: "Test each hash binary"
+:;: "Test each hash binary"
 for hH
 do
-  #:;: "Gather info"
+  :;: "Gather info"
   if ! stdout__command_v=$( command -v "${hH}" )
   then
     : "!f:$?:${LINENO}" #>
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Is \\stdout__command_v\\ of non-zero length?" 
+  :;: "Is \\stdout__command_v\\ of non-zero length?" 
   if [ -z "${stdout__command_v}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -263,7 +263,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Get canonicalized pathname"
+  :;: "Get canonicalized pathname"
   if ! stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
   then
     : "f!:$?:${LINENO}" #>
@@ -272,7 +272,7 @@ do
 
   # Binary file must exist, and must have executable bit enabled.
   #
-  #:;: "Is \\stdout__realpath_e\\ of non-zero length?"
+  :;: "Is \\stdout__realpath_e\\ of non-zero length?"
   if [ -z "${stdout__realpath_e}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -281,7 +281,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Is \\stdout__realpath_e\\ executable?"
+  :;: "Is \\stdout__realpath_e\\ executable?"
   if [ ! -x "${stdout__realpath_e}" ]
   then
     : "!f:$?:${LINENO}" #>
@@ -290,14 +290,14 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Get \\original_software_package\\ of found executable"
+  :;: "Get \\original_software_package\\ of found executable"
   if ! original_software_package=$( rpm -qf "${stdout__realpath_e}" )
   then
     : "!f:$?:${LINENO}" #>
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Is \\original_software_package\\ of non-zero length?"
+  :;: "Is \\original_software_package\\ of non-zero length?"
   if [ -z "${original_software_package}" ] # (! -n)
   then
     : "!f:$?:${LINENO}" #>
@@ -306,7 +306,7 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Get basename of \\original_software_package\\"
+  :;: "Get basename of \\original_software_package\\"
   # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
   if ! original_software_package_basename=$(
     printf '%s\n' "${original_software_package}" \
@@ -318,17 +318,17 @@ do
   #else : "!t:$?:${LINENO}" #>
   fi
 
-  #:;: "Re-define loop variable \hH\ with output of \realpath\"
+  :;: "Re-define loop variable \hH\ with output of \realpath\"
   hH=${stdout__realpath_e}
   export hH
 
-  #:;: "Turn off xtrace"
+  :;: "Turn off xtrace"
   case $- in
     *x* ) : set +x ;; #<<< Remove \:\ after debugging! #>
     * ) :;;
   esac
 
-  #:;: "Run iterations and capture output of \\command -p time\\"
+  :;: "Run iterations and capture output of \\command -p time\\"
   #
   # (Re)set index variable
   iI=0
@@ -360,7 +360,7 @@ do
     #exit "${LINENO}" #>
     #set -x #>
 
-  #:;: "Get the data in usable form"
+  :;: "Get the data in usable form"
   #
   # All three data points are captured, in case one wants to run
   # the numbers against any of the three measurements.
@@ -382,7 +382,7 @@ do
     #echo "sys: ${sys}" #>
     #exit "${LINENO}" #>
 
-  #:;: "Use \\bc\\ for floating point arithmetic"
+  :;: "Use \\bc\\ for floating point arithmetic"
   #
   # Note, \bc\ requires a trailing newline in its input.
   bc_scale=24
@@ -415,11 +415,11 @@ do
 
   # Output: pretty vs terse: For pretty output, print a header.
   #
-  #:;: "Does \\enable_terse_output\\ equal \\No\\?"
+  :;: "Does \\enable_terse_output\\ equal \\No\\?"
   if [ "No" = "${enable_terse_output}" ]
   then
     #: "t:$?:${LINENO}" #>
-    #:;: "Pretty printing"
+    :;: "Pretty printing"
     #
     # Print a section header
     printf '#\t%-16s\t%s\n' \
@@ -434,7 +434,7 @@ do
       "${nanoseconds_per_byte}"
   else
     #: "f:$?:${LINENO}" #>
-    #:;: "Print terse data"
+    :;: "Print terse data"
     #
     # interpreter hash-program source-pkg zero-file-size iterations elapsed-time nano
     # [OS real user sys]
@@ -458,7 +458,7 @@ do
 done
 
 
-#:;: "Clean up"
+:;: "Clean up"
 if ! rm -f -- "${zero_file}"
 then
   : "!f:$?:${LINENO}" #>
