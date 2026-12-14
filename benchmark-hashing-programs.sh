@@ -5,8 +5,9 @@
 #   Script is finished - 28 Oct 2026 WY
     script_version="26.12.06"
 
-iterations=10000; export iterations
-zero_file_size=1024
+iterations=1000
+export iterations
+zero_file_size=4096
 
 #
 # (c) 2025,2026 Wiley Young, MIT license
@@ -66,8 +67,8 @@ zero_file_size=1024
   set -e #>
   set -u #>
   set -C #>
-  :
-  :
+  #:
+  #:
 
 
 # Variables
@@ -91,6 +92,7 @@ cat <<-\EOF
 
   Options and operands should be separated by a space.
 EOF
+)
         #--urandom     | -U      Source of test data: /dev/urandom
         #--devzero     | -Z      Source of test data: /dev/zero [Default]
 
@@ -100,11 +102,9 @@ EOF
                                   #separated by commas
         #--size-file   | -s      Size of test file in bytes; can be a
                                   #list separated by commas
-)
 use_insecure_hashes=No
 special_parameter_zero=${0##*/}
 zero_file=/tmp/block-file.zero
-:
   #>
   #exit $LINENO #>
 
@@ -113,7 +113,7 @@ zero_file=/tmp/block-file.zero
 #
 if [ 0 -ne $# ]
 then
-  : "t:$?:${LINENO}" #>
+  #: "t:$?:${LINENO}" #>
   for aA in "$@"
   do
     # Bug, in POSIX shell, a case can only select one branch. To
@@ -158,12 +158,11 @@ then
         #;;
     esac
   done
-else
-  : "f:$?:${LINENO}" #>
+#else : "f:$?:${LINENO}" #>
 fi
-:
-:
-:
+#:
+#:
+#:
 # Known hashing programs
   #codeblocks \ #> Debugging
 set -- \
@@ -174,153 +173,156 @@ set -- \
   sha512sum
 if [ "Yes" = "${use_insecure_hashes}" ]
 then
-  : "t:$?:${LINENO}" #>
+  #: "t:$?:${LINENO}" #>
   set -- "$@" \
   cksum \
   md5sum \
   sha1sum \
   sum
-else
-  : "f:$?:${LINENO}" #>
+#else : "f:$?:${LINENO}" #>
 fi
-:
+#:
   #> Debugging
   #:;:;: #>
   #exit "${LINENO}" #>
   #reset #>
   #set -x #>
-  :
-  :
+  #:
+  #:
 # Test file
 if [ -f "${zero_file}" ]
 then
-  : "t:$?:${LINENO}" #>
-  :
+  #: "t:$?:${LINENO}" #>
   # If the test file already exists then remove it.
   if rm -f -- "${zero_file}"
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}" #>
+    #: "f:$?:${LINENO}" #>
     printf '\rm\ failed; exiting.\n'
     exit "${LINENO}"
   fi
-else
-  : "f:$?:${LINENO}" #>
+#else : "f:$?:${LINENO}" #>
 fi
-:
+#:
 # (Re-)write the test file.
 if dd if=/dev/zero of="${zero_file}" bs="${zero_file_size}" count=1 \
   2>/dev/null
 then
-  : "t:$?:${LINENO}"
+  #: "t:$?:${LINENO}" #>
+  :
 else
-  : "f:$?:${LINENO}"
+  #: "f:$?:${LINENO}" #>
   printf '\dd\ failed; exiting.\n'
   exit "${LINENO}"
 fi
-:
-:
+#:
+#:
 # Output: pretty vs terse: For pretty output, print a header.
 #
 if [ "No" = "${enable_terse_output}" ]
 then
-  : "t:$?:${LINENO}"
+  #: "t:$?:${LINENO}" #>
   # Initial output
   printf '# Hashing %d bytes for %d iterations\n' \
     "${zero_file_size}" "${iterations}"
-else
-  : "f:$?:${LINENO}"
+#else : "f:$?:${LINENO}" #>
 fi
-:
-  #exit "${LINENO}"
+#:
+  #exit "${LINENO}" #>
   #set -x #>
-  :
-  :
+  #:
+  #:
 # Test each hash binary
 for hH
 do
   # Gather info
   if stdout__command_v=$( command -v "${hH}" )
   then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}"
+    #: "t:$?:${LINENO}" #>
+    :
+  #else : "f:$?:${LINENO}" #>
   fi
-  :
+  #:
   if [ -n "${stdout__command_v}" ]
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     printf '#\tFile not found: <%s>\n' "${hH}"
     continue
   fi
-  :
+  #:
   if stdout__realpath_e=$( realpath -e "${stdout__command_v}" )
   then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}"
+    #: "t:$?:${LINENO}" #>
+    :
+  #else : "f:$?:${LINENO}" #>
   fi
-  :
+  #:
   # Binary file must exist, and must have executable bit enabled.
   if [ -n "${stdout__realpath_e}" ]
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     printf '#\t\tFile not found: <%s>\n' "${hH}"
     continue
   fi
-  :
+  #:
   if [ -x "${stdout__realpath_e}" ]
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     printf '#\t\tExecutable file not found: <%s>\n' "${hH}"
     continue
   fi
-  :
+  #:
   if original_software_package=$( rpm -qf "${stdout__realpath_e}" )
   then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}"
+    #: "t:$?:${LINENO}" #>
+    :
+  #else : "f:$?:${LINENO}" #>
   fi
-  :
+  #:
   if [ -n "${original_software_package}" ]
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     printf '#\t\tOriginal software package not found: <%s>\n' "${hH}"
     continue
   fi
-  :
+  #:
   # Note, sed RE tested against output of \rpm -qa\ on Fedora 44.
   if original_software_package_basename=$(
     printf '%s\n' "${original_software_package}" \
       | sed 's,-[0-9]\+\..*.\(x86_64\|noarch\),,g'
     )
   then
-    : "t:$?:${LINENO}" #>
+    #: "t:$?:${LINENO}" #>
+    :
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     original_software_package_basename=${original_software_package}
   fi
-  :
+  #:
   # Re-define loop variable \hH\ with output of \realpath\
   hH=${stdout__realpath_e}
   export hH
-  :
+  #:
   # Turn off xtrace
   case $- in
     *x* ) : set +x ;;
     * ) :;;
   esac
-  :
+  #:
   # (Re)set index variable
   iI=0
   export iI
@@ -396,7 +398,6 @@ do
     printf '%s' "${nanoseconds_per_byte}" \
       | sed -e 's,0*$,,'
   )
-
     #> Debugging
     #echo "elapsed_time: ${elapsed_time}" #>
     #echo "seconds: ${seconds}" #>
@@ -408,13 +409,13 @@ do
   #
   if [ "No" = "${enable_terse_output}" ]
   then
-    : "t:$?:${LINENO}"
+    #: "t:$?:${LINENO}" #>
     # Pretty printing
     #
     # Print a section header
     printf '#\t%-16s\t%s\n' \
       "${stdout__realpath_e}" "${original_software_package_basename}"
-    :
+    #:
     # Print data
     printf '#\t\t%-20s\telapsed time, real\n' "${elapsed_time}"
     #printf '#\t\t%s seconds\n' "${seconds}" #>
@@ -423,7 +424,7 @@ do
     printf '#\t\t%-20s\tnano-seconds per byte\n' \
       "${nanoseconds_per_byte}"
   else
-    : "f:$?:${LINENO}"
+    #: "f:$?:${LINENO}" #>
     # Print terse data.
     #
     # interpreter hash-program source-pkg zero-file-size iterations elapsed-time nano
@@ -443,21 +444,19 @@ do
       "real" \
       "${nanoseconds_per_byte}" \
       "ns/B"
-      #"${os}" \
-      #"${real}" \
-      #"${user}" \
-      #"${sys}" \
+      #"${os}" ${real}" "${user}" "${sys}" #>
   fi
-  :
+  #:
 done
 
 
 # Clean up
 if rm -f -- "${zero_file}"
 then
-  : "t:$?:${LINENO}"
+  #: "t:$?:${LINENO}" #>
+  :
 else
-  : "f:$?:${LINENO}"
+  #: "f:$?:${LINENO}" #>
   printf '\rm\ failed; exiting.\n'
   exit "${LINENO}"
 fi
