@@ -715,7 +715,7 @@ __input_required__ ()
     : "t:$?:${LINENO}" #>
   else
     : "f:$?:${LINENO}" #>
-    __print_only__message_stderr__ "$0" "Input required"
+    __print_only__message_stderr__ "${special_variable_zero}" "Input required"
     printf '%s\n' "${usage_msg:?}"
     exit 1
   fi
@@ -1275,6 +1275,7 @@ do
             if pathchk -P -- "${nN}" 1>&2
             then
               : "t:$?:${LINENO}" #>
+              break 1
             else
               : "f:${ec6:=$?}:${LINENO}" #>
               return_code_for_script=${ec6:=$?}
@@ -1318,10 +1319,53 @@ __input_required__ "$@"
 #
 # Lists of environment variables.
 #
-# [ ] for GNU Coreutils, v.9.11 (c.2026)
+# [/] for GNU Coreutils, v.9.11 (c.2026)
+#             _POSIX2_VERSION
 #             BLOCK_SIZE
 #             BLOCKSIZE
+#             COLUMNS
+#             COMMAND_BLOCK_SIZE
+#             DF_BLOCK_SIZE
+#             DISPLAY
+#             EDITOR
+#             FILE
+#             GLIBC_TUNABLES
+#             LANG
+#             LC_ALL
+#             LC_COLLATE
+#             LC_CTYPE
+#             LC_NUMERIC
+#             LC_TIME
+#             LCASE # ?
+#             LINEMODE # ?
+#             LINES
+#             LOGIN
+#             LOGNAME
+#             LS_COLORS
+#             O_NONDELAY
+#             OLDUSER
+#             OMP_NUM_THREADS
+#             OMP_THREAD_LIMIT
+#             OPENSSL_ia32cap
+#             OPENSSL_armcap
+#             PATH
 #             POSIXLY_CORRECT
+#             PWD
+#             PYTHONPATH
+#             QUOTING_STYLE
+#             SHELL
+#             SIMPLE_BACKUP_SUFFIX
+#             SUFFIX # ?
+#             TABSIZE
+#             TERM
+#             TIME_STYLE
+#             TMPDIR
+#             TEMPDIR # An abbreviation which could be mixed up with
+#                     # the intended environment variable name. 
+#             TZ
+#             USER
+#             VERSION_CONTROL
+#             --
 # [x] for Posix \08, Pathname Resolution
 #             _POSIX_NO_TRUNC
 #             NAME_MAX
@@ -1415,6 +1459,37 @@ __input_required__ "$@"
 #             {Internationalization Variables}
 #             PATH
 #             --
+# [/] for GNU \gawk\
+#             AWK_HASH
+#             AWKBUFSIZE
+#             AWKLIBPATH
+#             AWKPATH
+#             AWKREADFUNC
+#             GAWK_GNU_MATCHERS
+#             GAWK_LOCALE_DIR
+#             GAWK_MSEC_SLEEP
+#             GAWK_MSG_SRC
+#             GAWK_NO_DFA
+#             GAWK_PERSIST_FILE
+#             GAWK_READ_TIMEOUT
+#             GAWK_SOCK_RETRIES
+#             GAWK_STACKSIZE
+#             HOME
+#             INT_CHAIN_MAX
+#             LANG
+#             LANGUAGE
+#             LC_ALL
+#             LC_MESSAGES
+#             Path
+#             PATH
+#             PMA_VERBOSITY
+#             POSIXLY_CORRECT
+#             REALLY_USE_PERSIST_MALLOC
+#             STR_CHAIN_MAX
+#             TEXTDOMAIN
+#             TIDYMEM
+#             TZ
+#             --
 # [x] for Posix \08 Utility \cd\ (effects Command Execution Env)
 #             CDPATH
 #             HOME
@@ -1430,6 +1505,190 @@ __input_required__ "$@"
 # [x] for Posix \08 Utility \basename\
 #             {Internationalization Variables}
 #             --
+# [x] for GNU \bash\
+#             "Bash Variables" in Index of GNU Manual 
+#                 _
+#                 BASH
+#                 BASH_ALIASES
+#                 BASH_ARGC
+#                 BASH_ARGV
+#                 BASH_ARGV0
+#                 BASH_CMDS
+#                 BASH_COMMAND
+#                 BASH_COMPAT
+#                 BASH_ENV
+#                 BASH_EXECUTION_STRING
+#                 BASH_LINENO
+#                 BASH_LOADABLES_PATH
+#                 BASH_MONOSECONDS
+#                 BASH_REMATCH
+#                 BASH_SOURCE
+#                 BASH_SUBSHELL
+#                 BASH_TRAPSIG
+#                 BASH_VERSINFO
+#                 BASH_VERSION
+#                 BASH_XTRACEFD
+#                 BASHOPTS
+#                 BASHPID
+#                 CHILD_MAX
+#                 COLUMNS
+#                 COMP_CWORD
+#                 COMP_KEY
+#                 COMP_LINE
+#                 COMP_POINT
+#                 COMP_TYPE
+#                 COMP_WORDBREAKS
+#                 COMP_WORDS
+#                 COMPREPLY
+#                 COPROC
+#                 DIRSTACK
+#                 EMACS
+#                 ENV
+#                 EPOCHREALTIME
+#                 EPOCHSECONDS
+#                 EUID
+#                 EXECIGNORE
+#                 FCEDIT
+#                 FIGNORE
+#                 FUNCNAME
+#                 FUNCNEST
+#                 GLOBIGNORE
+#                 GLOBSORT
+#                 GROUPS
+#                 histchars
+#                 HISTCMD
+#                 HISTCONTROL
+#                 HISTFILE
+#                 HISTFILESIZE
+#                 HISTIGNORE
+#                 HISTSIZE
+#                 HISTTIMEFORMAT
+#                 HOSTFILE
+#                 HOSTNAME
+#                 HOSTTYPE
+#                 IGNOREEOF
+#                 INPUTRC
+#                 INSIDE_EMACS
+#                 LANG
+#                 LC_ALL
+#                 LC_COLLATE
+#                 LC_CTYPE
+#                 LC_MESSAGES
+#                 LC_NUMERIC
+#                 LC_TIME
+#                 LINENO
+#                 LINES
+#                 MACHTYPE
+#                 MAILCHECK
+#                 MAPFILE
+#                     NAME_PID # NA @index, S\s 3.2.6
+#                 OLDPWD
+#                 OPTERR
+#                 OSTYPE
+#                 PIPESTATUS
+#                 POSIXLY_CORRECT
+#                 PPID
+#                 PROMPT_COMMAND
+#                 PROMPT_DIRTRIM
+#                 PS0
+#                 PS3
+#                 PS4
+#                 PWD
+#                 RANDOM
+#                 READLINE_ARGUMENT
+#                 READLINE_LINE
+#                 READLINE_MARK
+#                 READLINE_POINT
+#                 REPLY
+#                 SECONDS
+#                 SHELL
+#                 SHELLOPTS
+#                 SHLVL
+#                 SRANDOM
+#                 TIMEFORMAT
+#                 TMOUT
+#                 TMPDIR
+#                 UID
+#             "Bourne Shell Variables" in Index of GNU Manual
+#                 CPATH
+#                 HOME
+#                 IFS
+#                 MAIL
+#                 MAILPATH
+#                 OPTARG
+#                 OPTIND
+#                 PATH
+#                 PS1
+#                 PS2
+#             Other Environment Variables (EV\s) in GNU Manual
+#                 LANG
+#                 LC_MESSAGES
+#                 TEXTDOMAIN
+#                 TEXTDOMAINDIR
+#                 TIMEFORMAT
+#             Add\l EV\s from output of \env\ on Fedora 45
+#                 COLORFGBG
+#                 COLORTERM
+#                 DBUS_SESSION_BUS_ADDRESS
+#                 DEBUGINFOD_IMA_CERT_PATH
+#                 DEBUGINFOD_URLS
+#                 DESKTOP_SESSION
+#                 DISPLAY
+#                 EDITOR
+#                 FLATPAK_TTY_PROGRESS
+#                 GDMSESSION
+#                 GDM_LANG
+#                 GIO_LAUNCHED_DESKTOP_FILE
+#                 GIO_LAUNCHED_DESKTOP_FILE_PID
+#                 GJS_DEBUG_OUTPUT
+#                 GJS_DEBUG_TOPICS
+#                 GNOME_SETUP_DISPLAY
+#                 GPG_TTY
+#                 INVOCATION_ID
+#                 JOURNAL_STREAM
+#                 KONSOLE_DBUS_ACTIVATION_COOKIE
+#                 KONSOLE_DBUS_SERVICE
+#                 KONSOLE_DBUS_SESSION
+#                 KONSOLE_DBUS_WINDOW
+#                 KONSOLE_VERSION
+#                 LANGUAGE
+#                 LESSOPEN
+#                 LOGNAME
+#                 LS_COLORS
+#                 MANAGERPID
+#                 MANAGERPIDFDID
+#                 MEMORY_PRESSURE_WATCH
+#                 MEMORY_PRESSURE_WRITE
+#                 MOZ_GMP_PATH
+#                 PROFILEHOME
+#                 QT_IM_MODULE
+#                 QT_IM_MODULES
+#                 SHELL_SESSION_ID
+#                 SSH_ASKPASS
+#                 SSH_AUTH_SOCK
+#                 SYSTEMD_EXEC_PID
+#                 TERM
+#                 USER
+#                 USERNAME
+#                 WAYLAND_DISPLAY
+#                 WINDOWID
+#                 XAUTHORITY
+#                 XDG_CURRENT_DESKTOP
+#                 XDG_DATA_DIRS
+#                 XDG_MENU_PREFIX
+#                 XDG_RUNTIME_DIR
+#                 XDG_SESSION_CLASS
+#                 XDG_SESSION_DESKTOP
+#                 XDG_SESSION_EXTRA_DEVICE_ACCESS
+#                 XDG_SESSION_TYPE
+#                 XMODIFIERS
+#             Add\l EV\s from output of \env\ on Fedora 45
+#                 AWKLIBPATH
+#                 AWKPATH
+#                 colors # =/home/liveuser/.dircolors
+#                 SHELLNAME
+#                 USER_LS_COLORS
+#             --
 # [x] for Posix \08 Utility \command\
 #             ENV
 #             HOME
@@ -1437,6 +1696,30 @@ __input_required__ "$@"
 #             PATH
 #             {Internationalization Variables}
 #             --
+# [x] for Debian Ash Shell, \dash\
+#             `man 1 dash`
+#                 CDPATH
+#                 EDITOR
+#                 ENV
+#                 FCEDIT
+#                 HISTSIZE
+#                 HOME
+#                 IFS
+#                 MAIL
+#                 MAILCHECK
+#                 MAILPATH
+#                 PATH
+#                 PID
+#                 PPID
+#                 PS1
+#                 PS2
+#                 PS4
+#                 PWD
+#                 OLDPWD
+#                 OPTARG
+#                 OPTIND
+#                 TERM
+#
 # [x] for Posix \08 Utility \dirname\
 #             {Internationalization Variables}
 #             --
@@ -1459,6 +1742,14 @@ __input_required__ "$@"
 # [ ] for Posix \08 Utility \grep\
 # [ ] for Posix \08 Utility \id\
 # [ ] for Posix \08 Utility \logname\
+# [ ] for MirBSD Ksh, \mksh\
+#             KSHEGID
+#             KSHGID
+#             KSHUID
+#             KSH_VERSION
+#             PATHSEP
+#             PGRP
+#             TMOUT
 # [ ] for Posix \08 Utility \pathchk [no args]\
 #             NAME_MAX
 #             PATH_MAX
@@ -2123,7 +2414,7 @@ nsfod="(No such file or directory)"
 
 
 # See Posix \08, Base Definitions, General Concepts,
-#   4.13 Pathname Resolution
+#   4.12 Pathname Resolution
 
 
 for qQ
@@ -2299,7 +2590,7 @@ do
   fi
 
   # Buggy?
-  set -x
+  #set -x
 
   #   \\\- If a symbolic link is encountered during pathname
   #   resolution\\\
