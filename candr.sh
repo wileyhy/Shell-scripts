@@ -409,8 +409,6 @@ unset \
   #set -x #>
 
 
-:;: "Define functions: Group 0, Level 0" #>
-
 :   "Define function:    __reset_xtrace__" #>
 # Usage:
 #     __reset_xtrace__  [No arguments]
@@ -443,97 +441,6 @@ __xtrace_off__ ()
 }
 
 
-:;: "Define functions: Group 1, Level 0" #>
-
-:   "Define function:    __print_only__message_stderr__" #>
-#
-#     # Bug? The message formatting is standardized, but it\s slower.
-#
-# Usage:
-#   The first parameter can be the content of \$0 or some other
-# string. The fourth parameter prints within angle brackets. Later
-# inputs can be ommitted.
-#
-#     __print_only__message_stderr__ \
-#         [String]                    [String]        [ String] \
-#             [Data]
-#
-#     __print_only__message_stderr__ \
-#         "${special_variable_zero}"  "Error"           "$1" \
-#             "${2:-}"
-#     __print_only__message_stderr__ \
-#         "$0"                        "Input required"  [Omitted] \
-#             [Ommitted]
-#     __print_only__message_stderr__ \
-#         "$0"                        ""                "" \
-#             "$(echo foo)"
-#
-__print_only__message_stderr__ ()
-{
-  # Formatting
-  #   Just execute as many if..fi\s as there are assigned positional
-  # parameters.
-  __xtrace_off__ "${LINENO}"
-  unset \
-    local__one \
-    local__two \
-    local__three \
-    local__four
-
-  while true
-  do
-    # Start with \$4 so that \$1, \$2 or \$3 can be empty.
-    if test -n "${4:-}"
-    then
-      : "t:$?:${LINENO}" #>
-      local__four=$( printf ': %b%s%b' '\047' "$4" '\047' )
-    else : "f:$?:${LINENO}" #>
-      #> Do not break the loop yet.
-    fi
-
-    if test -n "${1:-}"
-    then
-      : "t:$?:${LINENO}" #>
-      local__one=${1}
-    else
-      : "f:$?:${LINENO}" #>
-      break
-    fi
-
-    if test -n "${2:-}"
-    then
-      : "t:$?:${LINENO}" #>
-      local__two=": $2"
-    else
-      : "f:$?:${LINENO}" #>
-      break
-    fi
-
-    if test -n "${3:-}"
-    then
-      : "t:$?:${LINENO}" #>
-      local__three=": $3"
-    else
-      : "f:$?:${LINENO}" #>
-      break
-    fi
-
-    break
-  done
-
-  # Print
-  printf '%s%s%s%s\n' 1>&2 \
-    "${local__one:-}" \
-    "${local__two:-}" \
-    "${local__three:-}" \
-    "${local__four:-}"
-
-  __reset_xtrace__
-  : "Leaving __print_only__message_stderr__";: #>
-}
-
-
-:;: "Define functions: Group 1, Level 2" #>
 
 
 :;: "Commands"
@@ -555,55 +462,6 @@ __check_for_function_definition__ ()
     | grep "function" >/dev/null
   : "Leaving __check_for_function_definition__";: #>
 
-}
-
-:   "Define function:    __unset_user_functions__" #>
-#
-# Usage:
-#   __unset_user_functions__  [string]
-#   __unset_user_functions__  "${foo}"
-#
-__unset_user_functions__ ()
-{
-  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
-  if __check_for_function_definition__ "${local__name_of_function}"
-  then
-    : "t:$?:${LINENO}" #>
-    : "Yes: attempt \\unset\\ of function"
-    if unset -- "${local__name_of_function}" #2>/dev/null
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-    fi
-    : "Was the function actually unset?"
-    if __check_for_function_definition__ "${local__name_of_function}"
-    then
-      : "t:$?:${LINENO}" "No, function was not unset" #>
-      :;: "Try again. Attempt \\unset -f\\ of function"
-      if unset -f -- "${local__name_of_function}" #2>/dev/null
-      then
-        : "t:$?:${LINENO}" #>
-      else
-        : "f:$?:${LINENO}" #>
-      fi
-      : "Again, was the function actually unset?"
-      if __check_for_function_definition__ "${local__name_of_function}"
-      then
-        : "t:$?:${LINENO}" "No, function was not unset" #>
-        # Note, one message split across two \printf\ commands.
-        printf '%s: Error: \\unset\\ and \\unset -f\\ ' \
-            "$0" 1>&2
-          printf 'of function failed: %s\n' \
-            "${local__name_of_function}" 1>&2
-        exit 1
-      else : "f:$?:${LINENO}" "Yes, function was unset" #>
-      fi
-    else : "f:$?:${LINENO}" "Yes, function was unset" #>
-    fi
-  else : "f:$?:${LINENO}" "No, function was not defined" #>
-  fi
-  : "Leaving __unset_user_functions__";: #>
 }
 
 # Remove the hash table.
@@ -655,6 +513,55 @@ __xtrace_off__ "${LINENO}"
 
 
 # Utilities
+
+:   "Define function:    __unset_user_functions__" #>
+#
+# Usage:
+#   __unset_user_functions__  [string]
+#   __unset_user_functions__  "${foo}"
+#
+__unset_user_functions__ ()
+{
+  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
+  if __check_for_function_definition__ "${local__name_of_function}"
+  then
+    : "t:$?:${LINENO}" #>
+    : "Yes: attempt \\unset\\ of function"
+    if unset -- "${local__name_of_function}" #2>/dev/null
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+    fi
+    : "Was the function actually unset?"
+    if __check_for_function_definition__ "${local__name_of_function}"
+    then
+      : "t:$?:${LINENO}" "No, function was not unset" #>
+      :;: "Try again. Attempt \\unset -f\\ of function"
+      if unset -f -- "${local__name_of_function}" #2>/dev/null
+      then
+        : "t:$?:${LINENO}" #>
+      else
+        : "f:$?:${LINENO}" #>
+      fi
+      : "Again, was the function actually unset?"
+      if __check_for_function_definition__ "${local__name_of_function}"
+      then
+        : "t:$?:${LINENO}" "No, function was not unset" #>
+        # Note, one message split across two \printf\ commands.
+        printf '%s: Error: \\unset\\ and \\unset -f\\ ' \
+            "$0" 1>&2
+          printf 'of function failed: %s\n' \
+            "${local__name_of_function}" 1>&2
+        exit 1
+      else : "f:$?:${LINENO}" "Yes, function was unset" #>
+      fi
+    else : "f:$?:${LINENO}" "Yes, function was unset" #>
+    fi
+  else : "f:$?:${LINENO}" "No, function was not defined" #>
+  fi
+  : "Leaving __unset_user_functions__";: #>
+}
 
 :   "Define function:    __check_for_presence_of_commands__" #>
 #
@@ -819,6 +726,93 @@ __exit_per_return_code_for_script__
     #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo #>
     #reset; clear; ./candr.xtrace -v /-foo #>
     #>
+
+:   "Define function:    __print_only__message_stderr__" #>
+#
+#     # Bug? The message formatting is standardized, but it\s slower.
+#
+# Usage:
+#   The first parameter can be the content of \$0 or some other
+# string. The fourth parameter prints within angle brackets. Later
+# inputs can be ommitted.
+#
+#     __print_only__message_stderr__ \
+#         [String]                    [String]        [ String] \
+#             [Data]
+#
+#     __print_only__message_stderr__ \
+#         "${special_variable_zero}"  "Error"           "$1" \
+#             "${2:-}"
+#     __print_only__message_stderr__ \
+#         "$0"                        "Input required"  [Omitted] \
+#             [Ommitted]
+#     __print_only__message_stderr__ \
+#         "$0"                        ""                "" \
+#             "$(echo foo)"
+#
+__print_only__message_stderr__ ()
+{
+  # Formatting
+  #   Just execute as many if..fi\s as there are assigned positional
+  # parameters.
+  __xtrace_off__ "${LINENO}"
+  unset \
+    local__one \
+    local__two \
+    local__three \
+    local__four
+
+  while true
+  do
+    # Start with \$4 so that \$1, \$2 or \$3 can be empty.
+    if test -n "${4:-}"
+    then
+      : "t:$?:${LINENO}" #>
+      local__four=$( printf ': %b%s%b' '\047' "$4" '\047' )
+    else : "f:$?:${LINENO}" #>
+      #> Do not break the loop yet.
+    fi
+
+    if test -n "${1:-}"
+    then
+      : "t:$?:${LINENO}" #>
+      local__one=${1}
+    else
+      : "f:$?:${LINENO}" #>
+      break
+    fi
+
+    if test -n "${2:-}"
+    then
+      : "t:$?:${LINENO}" #>
+      local__two=": $2"
+    else
+      : "f:$?:${LINENO}" #>
+      break
+    fi
+
+    if test -n "${3:-}"
+    then
+      : "t:$?:${LINENO}" #>
+      local__three=": $3"
+    else
+      : "f:$?:${LINENO}" #>
+      break
+    fi
+
+    break
+  done
+
+  # Print
+  printf '%s%s%s%s\n' 1>&2 \
+    "${local__one:-}" \
+    "${local__two:-}" \
+    "${local__three:-}" \
+    "${local__four:-}"
+
+  __reset_xtrace__
+  : "Leaving __print_only__message_stderr__";: #>
+}
 
 :   "Define function:    __print_only__error_stderr__" #>
 # Usage:
