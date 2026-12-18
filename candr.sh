@@ -2,7 +2,7 @@
 # candr.xtrace / canonicalize-dir.sh
 # shellcheck disable=SC2028,SC2268,SC2310,SC2329
 #
-script_version=26-12-12 # Script is incomplete & unfinished.
+script_version=26-12-17 # Script is incomplete & unfinished.
 #
 #\set -x #>
 \set -eu #>
@@ -1897,7 +1897,6 @@ done
 
 
 :;: "Make sure HOME is defined, for \\cd\\"
-home_original=${HOME}
 #
 #  Notes,
 #    - Assigning PWD depends on HOME having a valid value.
@@ -1914,272 +1913,237 @@ home_original=${HOME}
   #>
   #set -x #>
 
-# Is the existing variable HOME set as RO?
-stdout_06_readonly_awk=$(
-  readonly -p \
-    | awk \
-      '{
-        split($0, arr)
-        for (a in arr) {
-          if(arr[a] ~ /^HOME=/) {
-            printf("%s\n", arr[a])
-          }
-        }
-      }'
-    )
-if test -n "${stdout_06_readonly_awk:-}"
+
+if      test -n "${HOME}" \
+  &&    test -e "${HOME}" \
+  &&    test -d "${HOME}" \
+  &&  ! test -L "${HOME}" \
+  &&    test -r "${HOME}" \
+  &&    test -w "${HOME}" \
+  &&    test -x "${HOME}"
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO}"
 else
-  : "f:0:${LINENO}" #>
-  global__assign_variable=No
+  : "f:$?:${LINENO}"
 
-  # Bug, is \global__assign_variable\ extraneous?
-
-  __make_sure_variable_is_defined_properly__ \
-      "HOME" "negative"
-  alter_value__home_original="${global__assign_variable}"
-  # Note,
-  #   Possible values for \alter_value__home_original\ are:
-  #   - negative__HOME, or
-  #   - Y__HOME
-    #>
-    #set -x #>
-    : exit "${LINENO}" #>
-
-  # Note,
-  #   - Spec. on \logname\: \\The logname utility explicitly ignores
-  #   the LOGNAME environment variable because environment changes
-  #   could produce erroneous results.\\
-  #   - Therefore, use \logname\.
-
-  :;: "Confirm the value of HOME in two different ways, if possible"
-  #
-  # Get the HOME directory via Tilde Expansion.
-  #
-  #+  Note, Workaround for errexit and xtrace visibility, as
-  #+  throughout.
-  if stdout_07_tilde_exp=$(
-    eval \
-      printf '%s\\n' ~"$(
-        logname
-      )"
-    )
+  # Is the existing variable HOME set as RO?
+  stdout_06_readonly_awk=$(
+    readonly -p \
+      | awk \
+        '{
+          split($0, arr)
+          for (a in arr) {
+            if(arr[a] ~ /^HOME=/) {
+              printf("%s\n", arr[a])
+            }
+          }
+        }'
+      )
+  if test -n "${stdout_06_readonly_awk:-}"
   then
     : "t:$?:${LINENO}" #>
-    : "Tilde expansion succeeded"
   else
-    : "f:$?:${LINENO}" #>
-    : "Tilde expansion failed"
-  fi
+    : "f:0:${LINENO}" #>
+    global__assign_variable=No
+    home_original=${HOME}
 
-    #exit "${LINENO}" #>
+    # Bug, is \global__assign_variable\ extraneous?
 
-  # Get the HOME directory from /etc/passwd.
-  if test -f /etc/passwd
-  then
-    : "t:$?:${LINENO}" #>
-    stdout_08_id_un=$( id -un )
-
-    #> Bug, too redundant? ...it\s output of \id -un\. Probably,
-    #> yeah.
-    #>    Basically, can the output of \id -un\ or the contents of
-    #>  /etc/passwd be spoofed?
-    #>
-    #> Output of \ps haux\ shows users include \systemd+\, which is
-    #> not in /etc/passwd. However, x5 users named \systemd-[a-z]+,
-    #> and their home directories are set to \/\, the filesystem root.
-    #> The rest of the users that own processes reported on by \ps\
-    #> all have records in /etc/passwd.
-
-    # Is the string found anywhere in /etc/passwd?
-    if grep "${stdout_08_id_un}" /etc/passwd >/dev/null
-    then
-      : "t:$?:${LINENO}" #>
-      # Does the string signify a valid username?
-      #+ Workaround for errexit and xtrace visibility.
-      if stdout_09_awk_etc_passwd=$(
-           awk -F: -v usrnm="${stdout_08_id_un}" \
-             '$1 == usrnm { print $6 }' /etc/passwd
-           )
-      then
-        : "t:$?:${LINENO}" #>
-        : "\\awk\\ succeeded"
-      else
-        : "f:$?:${LINENO}" #>
-        : "\\awk\\ failed"
-      fi
-    else
-      : "f:$?:${LINENO}" #>
-      __print_only__error_stderr__ \
-        "Username is not present in /etc/passwd " "${stdout_08_id_un}"
-      exit 1
-    fi
-  else
-    : "f:$?:${LINENO}" #>
-    __print_only__error_stderr__ "...there are systems without \"/etc/passwd\"???"
-    __print_only__notice_stderr__ "Exiting"
-    exit 2
-  fi
-    #>
-    #set -x #>
-    : exit "${LINENO}" #>
-
-  # Check for conflicting results.
-  # Note, in theory, both variables could be of zero length.
-  if test "X${stdout_07_tilde_exp}" = "X${stdout_09_awk_etc_passwd}"
-  then
-    : "t:$?:${LINENO}" "Result confirmed" #>
-    home_confirmed=${stdout_07_tilde_exp}
-    home_found=NA
-  else
-    : "f:$?:${LINENO}" #>
-    #_print_only__notice_stderr__ "Conflicting data" "Line:${LINENO}"
-    home_confirmed="::Conflicting_data::"
-    home_found=""
-    #
-    #  Note,
-    #    If the data is incongruent, then which variable does the
-    #  script use? Whichever one exists?
-    #    Tilde Expansion is specified.
-    #    So prefer data from Tilde Expansion.
-    #
-    if test -n "${stdout_07_tilde_exp}"
-    then
-      : "t:$?:${LINENO}" #>
-      home_found=${stdout_07_tilde_exp}
-    else
-      : "f:$?:${LINENO}" #>
-      if test -n "${stdout_09_awk_etc_passwd}"
-      then
-        : "t:$?:${LINENO}" #>
-        home_found=${stdout_09_awk_etc_passwd}
-      else
-        : "f:$?:${LINENO}" #>
-        home_found="::No_valid_values_were_found::"
-        __print_only__warning_stderr__ "Value not found" "HOME"
-        exit 2
-      fi
-    fi
-  fi
-
-  # Check the new data for validity.
-  if test -n "${home_confirmed}"
-  then
-    : "t:$?:${LINENO}" #>
     __make_sure_variable_is_defined_properly__ \
-        "home_confirmed" "affirmative"
-    alter_value__home_confirmed="${global__assign_variable}"
-    alter_value__home_found=No
+        "HOME" "negative"
+    alter_value__home_original="${global__assign_variable}"
+    # Note,
+    #   Possible values for \alter_value__home_original\ are:
+    #   - negative__HOME, or
+    #   - Y__HOME
+      #>
+      #set -x #>
+      : exit "${LINENO}" #>
+
+    # Note,
+    #   - Spec. on \logname\: \\The logname utility explicitly ignores
+    #   the LOGNAME environment variable because environment changes
+    #   could produce erroneous results.\\
+    #   - Therefore, use \logname\.
+  
+    :;: "Confirm the value of HOME in two different ways, if possible"
     #
-    # Note, possible values for \alter_value__home_confirmed\ are:
-    #   - affirmative__home_confirmed, or
-    #   - Y__home_confirmed
-  else
-    : "f:$?:${LINENO}" #>
-    alter_value__home_confirmed=Yes
-    alter_value__home_found=""
-    if test -n "${home_found}"
+    # Get the HOME directory via Tilde Expansion.
+    #
+    #+  Note, Workaround for errexit and xtrace visibility, as
+    #+  throughout.
+    if stdout_07_tilde_exp=$(
+      eval \
+        printf '%s\\n' ~"$(
+          logname
+        )"
+      )
+    then
+      : "t:$?:${LINENO}" #>
+      : "Tilde expansion succeeded"
+    else
+      : "f:$?:${LINENO}" #>
+      : "Tilde expansion failed"
+    fi
+
+      #exit "${LINENO}" #>
+
+    # Get the HOME directory from /etc/passwd.
+    if test -f /etc/passwd
+    then
+      : "t:$?:${LINENO}" #>
+      stdout_08_id_un=$( id -un )
+
+      #> Bug, too redundant? ...it\s output of \id -un\. Probably,
+      #> yeah.
+      #>    Basically, can the output of \id -un\ or the contents of
+      #>  /etc/passwd be spoofed?
+      #>
+      #> Output of \ps haux\ shows users include \systemd+\, which is
+      #> not in /etc/passwd. However, x5 users named \systemd-[a-z]+,
+      #> and their home directories are set to \/\, the filesystem root.
+      #> The rest of the users that own processes reported on by \ps\
+      #> all have records in /etc/passwd.
+  
+      # Is the string found anywhere in /etc/passwd?
+      if grep "${stdout_08_id_un}" /etc/passwd >/dev/null
+      then
+        : "t:$?:${LINENO}" #>
+        # Does the string signify a valid username?
+        #+ Workaround for errexit and xtrace visibility.
+        if stdout_09_awk_etc_passwd=$(
+           awk -F: -v usrnm="${stdout_08_id_un}" \
+              '$1 == usrnm { print $6 }' /etc/passwd
+            )
+        then
+          : "t:$?:${LINENO}" #>
+          : "\\awk\\ succeeded"
+        else
+          : "f:$?:${LINENO}" #>
+          : "\\awk\\ failed"
+        fi
+      else
+        : "f:$?:${LINENO}" #>
+        __print_only__error_stderr__ \
+          "Username is not present in /etc/passwd " "${stdout_08_id_un}"
+        exit 1
+      fi
+    else
+      : "f:$?:${LINENO}" #>
+      __print_only__error_stderr__ "...there are systems without \"/etc/passwd\"???"
+      __print_only__notice_stderr__ "Exiting"
+      exit 2
+    fi
+      #>
+      #set -x #>
+      : exit "${LINENO}" #>
+
+    # Check for conflicting results.
+    # Note, in theory, both variables could be of zero length.
+    if test "X${stdout_07_tilde_exp}" = "X${stdout_09_awk_etc_passwd}"
+    then
+      : "t:$?:${LINENO}" "Result confirmed" #>
+      home_confirmed=${stdout_07_tilde_exp}
+      home_found=NA
+    else
+      : "f:$?:${LINENO}" #>
+      #_print_only__notice_stderr__ "Conflicting data" "Line:${LINENO}"
+      home_confirmed="::Conflicting_data::"
+      home_found=""
+      #
+      #  Note,
+      #    If the data is incongruent, then which variable does the
+      #  script use? Whichever one exists?
+      #    Tilde Expansion is specified.
+      #    So prefer data from Tilde Expansion.
+      #
+      if test -n "${stdout_07_tilde_exp}"
+      then
+        : "t:$?:${LINENO}" #>
+        home_found=${stdout_07_tilde_exp}
+      else
+        : "f:$?:${LINENO}" #>
+        if test -n "${stdout_09_awk_etc_passwd}"
+        then
+          : "t:$?:${LINENO}" #>
+          home_found=${stdout_09_awk_etc_passwd}
+        else
+          : "f:$?:${LINENO}" #>
+          home_found="::No_valid_values_were_found::"
+          __print_only__warning_stderr__ "Value not found" "HOME"
+          exit 2
+        fi
+      fi
+    fi
+
+    # Check the new data for validity.
+    if test -n "${home_confirmed}"
     then
       : "t:$?:${LINENO}" #>
       __make_sure_variable_is_defined_properly__ \
-          "home_found" "affirmative"
-      alter_value__home_found="${global__assign_variable}"
-      # Note,
-      #   Possible values for \alter_value__home_found\, are:
-      #   - affirmative__home_found, or
-      #   - Y__home_found
+          "home_confirmed" "affirmative"
+      alter_value__home_confirmed="${global__assign_variable}"
+      alter_value__home_found=No
+      #
+      # Note, possible values for \alter_value__home_confirmed\ are:
+      #   - affirmative__home_confirmed, or
+      #   - Y__home_confirmed
     else
       : "f:$?:${LINENO}" #>
-      __print_only__notice_stderr__ \
-          "Data from both sources are of zero length" "Line:${LINENO}"
-    fi
-  fi
-    :;: #>
-    : "HOME: ${HOME:-}" #>
-    : "alter_value__home_original: ${alter_value__home_original:-}" #>
-    : "home_confirmed: ${home_confirmed:-}" #>
-    : "alter_value__home_confirmed: ${alter_value__home_confirmed:-}" #>
-    : "home_found: ${home_found:-}" #>
-    : "alter_value__home_found: ${alter_value__home_found:-}" #>
-    #exit "${LINENO}" #>
-
-    # Note,
-    #   Var  HOME             could have values of  Y   or  negative
-    #   Var  home_confirmed   could have values of  Y   or  affirmative
-    #   Var  home_found       could have values of  Y   or  affirmative
-
-  # Assign HOME accordingly.
-  # Do HOME and \home_confirmed\ have the same value?
-  if test "X${HOME:=}" = "X${home_confirmed}"
-  then
-    : "t:$?:${LINENO}" #>
-    # Yes, HOME and \home_confirmed\ have the same value.
-    #
-    # Did HOME pass all of the tests?
-    if test "negative__HOME" = "${alter_value__home_original}"
-    then
-      : "t:$?:${LINENO}" #>
-      # Yes, HOME passed all of the tests.
-      #if HOME=${HOME}; then : "t:$?:${LINENO}"; else : "f:$?:${LINENO}"; fi #>
-      # Done
-    else
-      : "f:$?:${LINENO}" #>
-      # No, HOME failed some of the tests.
-      #
-      # But HOME is equivalent to \home_confirmed\, so you cannot use
-      # that value either.
-      #
-      # Did the third variable, \home_found\, pass all of the tests?
-      if test "affirmative__home_found" = "${alter_value__home_found}"
+      alter_value__home_confirmed=Yes
+      alter_value__home_found=""
+      if test -n "${home_found}"
       then
         : "t:$?:${LINENO}" #>
-        # Yes, \home_found\ passed all of the tests.
-        if HOME=${home_found}
-        then : "t:$?:${LINENO}"
-        else : "f:$?:${LINENO}"
-        fi
+        __make_sure_variable_is_defined_properly__ \
+            "home_found" "affirmative"
+        alter_value__home_found="${global__assign_variable}"
+        # Note,
+        #   Possible values for \alter_value__home_found\, are:
+        #   - affirmative__home_found, or
+        #   - Y__home_found
+      else
+        : "f:$?:${LINENO}" #>
+        __print_only__notice_stderr__ \
+            "Data from both sources are of zero length" "Line:${LINENO}"
+      fi
+    fi
+      :;: #>
+      : "HOME: ${HOME:-}" #>
+      : "alter_value__home_original: ${alter_value__home_original:-}" #>
+      : "home_confirmed: ${home_confirmed:-}" #>
+      : "alter_value__home_confirmed: ${alter_value__home_confirmed:-}" #>
+      : "home_found: ${home_found:-}" #>
+      : "alter_value__home_found: ${alter_value__home_found:-}" #>
+      #exit "${LINENO}" #>
+
+      # Note,
+      #   Var  HOME             could have values of  Y   or  negative
+      #   Var  home_confirmed   could have values of  Y   or  affirmative
+      #   Var  home_found       could have values of  Y   or  affirmative
+
+    # Assign HOME accordingly.
+    # Do HOME and \home_confirmed\ have the same value?
+    if test "X${HOME:=}" = "X${home_confirmed}"
+    then
+      : "t:$?:${LINENO}" #>
+      # Yes, HOME and \home_confirmed\ have the same value.
+      #
+      # Did HOME pass all of the tests?
+      if test "negative__HOME" = "${alter_value__home_original}"
+      then
+        : "t:$?:${LINENO}" #>
+        # Yes, HOME passed all of the tests.
+        #if HOME=${HOME}; then : "t:$?:${LINENO}"; else : "f:$?:${LINENO}"; fi #>
         # Done
       else
         : "f:$?:${LINENO}" #>
-        # No, \home_found\ failed some of the tests.
+        # No, HOME failed some of the tests.
         #
-        # So none of the possible values for HOME passed all of the
-        # tests.
+        # But HOME is equivalent to \home_confirmed\, so you cannot use
+        # that value either.
         #
-        # So use the filesystem root directory. Rationale below.
-        if HOME="/"
-        then : "t:$?:${LINENO}"
-        else : "f:$?:${LINENO}"
-        fi
-        # Done
-      fi
-    fi
-  else
-    : "f:$?:${LINENO}" #>
-    # No, HOME and \home_confirmed\ do NOT have the same value.
-    #
-    # Did HOME pass all of the tests?
-    if test "negative__HOME" = "${alter_value__home_original}"
-    then
-      : "t:$?:${LINENO}" #>
-      # Yes, HOME passed all of the tests.
-      #
-      # But, HOME and \home_confirmed\ do not have the same value.
-      #
-      # So, did \home_confirmed\ pass all of the tests?
-      if test "affirmative__home_confirmed" = "${alter_value__home_confirmed}"
-      then
-        : "t:$?:${LINENO}" #>
-        # Yes, \home_confirmed\ passed all of the tests.
-        #
-        # So both values passed all of the tests.
-        #
-        # __print_only__warning_stderr__ "Conflicting data" "Line:${LINENO}"
-        # If \home_found\ also passed all of the tests, then use that
-        # one because \home_found\ is based on /etc/passwd.
-        #
-        # Did \home_found\ pass all of the tests?
+        # Did the third variable, \home_found\, pass all of the tests?
         if test "affirmative__home_found" = "${alter_value__home_found}"
         then
           : "t:$?:${LINENO}" #>
@@ -2189,106 +2153,156 @@ else
           else : "f:$?:${LINENO}"
           fi
           # Done
-        else
+      else
           : "f:$?:${LINENO}" #>
           # No, \home_found\ failed some of the tests.
           #
-          # Between both verified values HOME and \home_confirmed\,
-          # which should be used: the one set by the user or the one
-          # identified by Tilde Expansion?
+          # So none of the possible values for HOME passed all of the
+          # tests.
           #
-          # The one set by the user could be malicious, so use the
-          # one identified by Tilde Expansion: \home_confirmed\.
-          if HOME=${home_confirmed}
+          # So use the filesystem root directory. Rationale below.
+          if HOME="/"
           then : "t:$?:${LINENO}"
           else : "f:$?:${LINENO}"
           fi
           # Done
         fi
-      else : "f:$?:${LINENO}" #>
-        # No, \home_confirmed\ failed some of the tests.
-        #
-        # Since HOME passed all of the tests, and since HOME and
-        # \home_confirmed\ do not have the same value, keep the
-        # current value of HOME.
-        #if HOME=${HOME}; then : "t:$?:${LINENO}"; else : "f:$?:${LINENO}"; fi #>
-        # Done
       fi
     else
       : "f:$?:${LINENO}" #>
-      # No, HOME failed some of the tests.
+      # No, HOME and \home_confirmed\ do NOT have the same value.
       #
-      # Since HOME and \home_confirmed\ do not have the same value,
-      #
-      # Did \home_confirmed\ pass all of the tests?
-      if test "affirmative__home_confirmed" = "${alter_value__home_confirmed}"
+      # Did HOME pass all of the tests?
+      if test "negative__HOME" = "${alter_value__home_original}"
       then
         : "t:$?:${LINENO}" #>
-        # Yes, \home_confirmed\ passed all of the tests.
-        if HOME=${home_confirmed}
-        then : "t:$?:${LINENO}"
-        else : "f:$?:${LINENO}"
-        fi
-        # Done.
-      else
-        : "f:$?:${LINENO}" #>
-        # No, \home_confirmed\ failed some of the tests.
+        # Yes, HOME passed all of the tests.
         #
-        # So both HOME and \home_confirmed\ failed some of the tests.
+        # But, HOME and \home_confirmed\ do not have the same value.
         #
-        # Did \home_found\ pass all of the tests?
-        if test "affirmative__home_found" = "${alter_value__home_found}"
+        # So, did \home_confirmed\ pass all of the tests?
+        if test "affirmative__home_confirmed" = "${alter_value__home_confirmed}"
         then
           : "t:$?:${LINENO}" #>
-          # Yes, \home_found\ passed all of the tests.
-          if HOME=${home_found}
+          # Yes, \home_confirmed\ passed all of the tests.
+          #
+          # So both values passed all of the tests.
+          #
+          # __print_only__warning_stderr__ "Conflicting data" "Line:${LINENO}"
+          # If \home_found\ also passed all of the tests, then use that
+          # one because \home_found\ is based on /etc/passwd.
+          #
+          # Did \home_found\ pass all of the tests?
+          if test "affirmative__home_found" = "${alter_value__home_found}"
+          then
+            : "t:$?:${LINENO}" #>
+            # Yes, \home_found\ passed all of the tests.
+            if HOME=${home_found}
+            then : "t:$?:${LINENO}"
+            else : "f:$?:${LINENO}"
+            fi
+            # Done
+          else
+            : "f:$?:${LINENO}" #>
+            # No, \home_found\ failed some of the tests.
+            #
+            # Between both verified values HOME and \home_confirmed\,
+            # which should be used: the one set by the user or the one
+            # identified by Tilde Expansion?
+            #
+            # The one set by the user could be malicious, so use the
+            # one identified by Tilde Expansion: \home_confirmed\.
+            if HOME=${home_confirmed}
+            then : "t:$?:${LINENO}"
+            else : "f:$?:${LINENO}"
+            fi
+            # Done
+          fi
+        else : "f:$?:${LINENO}" #>
+          # No, \home_confirmed\ failed some of the tests.
+          #
+          # Since HOME passed all of the tests, and since HOME and
+          # \home_confirmed\ do not have the same value, keep the
+          # current value of HOME.
+          #if HOME=${HOME}; then : "t:$?:${LINENO}"; else : "f:$?:${LINENO}"; fi #>
+          # Done
+        fi
+      else
+        : "f:$?:${LINENO}" #>
+        # No, HOME failed some of the tests.
+        #
+        # Since HOME and \home_confirmed\ do not have the same value,
+        #
+        # Did \home_confirmed\ pass all of the tests?
+        if test "affirmative__home_confirmed" = "${alter_value__home_confirmed}"
+        then
+          : "t:$?:${LINENO}" #>
+          # Yes, \home_confirmed\ passed all of the tests.
+          if HOME=${home_confirmed}
           then : "t:$?:${LINENO}"
           else : "f:$?:${LINENO}"
           fi
           # Done.
         else
           : "f:$?:${LINENO}" #>
-          # No, \home_found\ failed some of the tests.
+          # No, \home_confirmed\ failed some of the tests.
           #
-          # So all three values failed some of the tests.
+          # So both HOME and \home_confirmed\ failed some of the tests.
           #
-          # So then which value should be used?
-          #   - The invalid value from the user,
-          #   - The invalid value from Tilde Expansion, or
-          #   - The invalid value from /etc/passwd?
-          #
-          # It depends on how each value failed the tests.
-          #
-          # If any value failed with reason \.*__nosrch\, then use
-          # that value.
-          #
-          # But, why on earth would a HOME directory not be
-          # searchable by USER??
-          #
-          # ...yeah, there really isn\t a good reason why a value of
-          # HOME would be non-searchable directory. Yeah, no.
-          #
-          # So use the NUL string? Use the filesystem root?
-          #
-          # Honestly, the filesystem root might be the best choice.
-          # At least it\s guaranteed to always exist, as far as I
-          # know.
-          if HOME="/"
-          then : "t:$?:${LINENO}"
-          else : "f:$?:${LINENO}"
+          # Did \home_found\ pass all of the tests?
+          if test "affirmative__home_found" = "${alter_value__home_found}"
+          then
+            : "t:$?:${LINENO}" #>
+            # Yes, \home_found\ passed all of the tests.
+            if HOME=${home_found}
+            then : "t:$?:${LINENO}"
+            else : "f:$?:${LINENO}"
+            fi
+            # Done.
+          else
+            : "f:$?:${LINENO}" #>
+            # No, \home_found\ failed some of the tests.
+            #
+            # So all three values failed some of the tests.
+            #
+            # So then which value should be used?
+            #   - The invalid value from the user,
+            #   - The invalid value from Tilde Expansion, or
+            #   - The invalid value from /etc/passwd?
+            #
+            # It depends on how each value failed the tests.
+            #
+            # If any value failed with reason \.*__nosrch\, then use
+            # that value.
+            #
+            # But, why on earth would a HOME directory not be
+            # searchable by USER??
+            #
+            # ...yeah, there really isn\t a good reason why a value of
+            # HOME would be non-searchable directory. Yeah, no.
+            #
+            # So use the NUL string? Use the filesystem root?
+            #
+            # Honestly, the filesystem root might be the best choice.
+            # At least it\s guaranteed to always exist, as far as I
+            # know.
+            if HOME="/"
+            then : "t:$?:${LINENO}"
+            else : "f:$?:${LINENO}"
+            fi
           fi
         fi
       fi
     fi
+      #>
+      #set -x #>
+      : "HOME: ${HOME}" #>
+      #exit 101 #"${LINENO}" #>
+      #>
   fi
     #>
-    #set -x #>
-    : "HOME: ${HOME}" #>
-    #exit 101 #"${LINENO}" #>
-    #>
+    #exit "${LINENO}" #>
 fi
-  #>
-  #exit "${LINENO}" #>
 
 
 :;: "PWD aught to be defined, for \\cd\\ and \\pwd\\"
@@ -2299,87 +2313,13 @@ fi
 #     \cd\ will not assign a value to PWD.
 #     - Values of HOME and PWD are inherited from the calling
 #     interactive shell.
-if __check_for_variable_assignment__ "PWD"
+if      test -n "${PWD}" \
+  &&    test -e "${PWD}" \
+  &&    test -d "${PWD}"
 then
-  : "t:$?:${LINENO}" #>
+  : "t:$?:${LINENO}"
 else
-  : "f:$?:${LINENO}" #>
-
-  # A call to \cd\ is supposed to assign a value to PWD.
-  #
-  # Notes, from Posix \08:
-  #  - Shell Command Language 2.6.1: \\If HOME is unset, the results
-  #  are unspecified.\\
-  #  - Spec. of \cd\, description of algorithm:
-  #    - (Step 1) \\If no directory operand is given and the HOME
-  #    environment variable is empty or undefined, the default
-  #    behavior is implementation-defined and no further steps
-  #    Shall be taken.\\
-  #      -- HOME aught to be defined.
-  #      -- A directory operand aught to be used.
-  #    - (Step 2) \\If no directory operand is given and the HOME
-  #    environment variable is set to a non-empty value, the cd
-  #    utility Shall behave as if the directory named in the HOME
-  #    environment variable was specified as the directory
-  #    operand.\\
-  #    - (Step 3) \\If the directory operand begins with a <slash>
-  #    character, set curpath to the operand and proceed to step 7.\\
-  #    - (Step 4) \\If the first component of the directory operand
-  #    is dot or dot-dot, proceed to step 6.\\
-  #    - (Step 6) \\If the -P option is in effect, set curpath to
-  #    the directory operand. Otherwise....\\
-  #      -- Use the -P option.
-  #    - (Step 7) \\If the -P option is in effect, proceed to step
-  #    10.\\
-  #    - (Step 10) \\The cd utility Shall then perform actions
-  #    equivalent to the chdir() function called with curpath as
-  #    the path argument. If these actions fail for any reason, the
-  #    cd utility Shall display an appropriate error message and the
-  #    remainder of this step Shall not be executed. ... If the -P
-  #    option is in effect, the PWD environment variable Shall be
-  #    set to the string that would be output by pwd -P. If there is
-  #    insufficient permission on the new directory, or on any
-  #    parent of that directory, to determine the current working
-  #    directory, the value of the PWD environment variable is
-  #    unspecified.\\
-  #      -- Any error message aught to be assigned to a variable.
-  #      -- The output of \pwd -P\ is relevant.
-  #    - \-P\: \\Handle the operand dot-dot physically; symbolic
-  #    link components Shall be resolved before dot-dot components
-  #    are processed.\\
-  #    - SYNOPSIS:
-  #      - \\cd [-L|-P] [directory]\\
-  #        - \directory\: \\An absolute or relative pathname of the
-  #        directory that Shall become the new working directory.
-  #        The interpretation of a relative pathname by cd depends
-  #        on the -L option and the CDPATH and PWD environment
-  #        variables. If directory is an empty string, the results
-  #        are unspecified.\\
-  #        -- disallow empty strings as operands.
-  #
-  #  - Posix \08 \pwd\:
-  #    - \\The pwd utility Shall write to standard output an
-  #    absolute pathname of the current working directory, which
-  #    does not contain the filenames dot or dot-dot.\\
-  #    - \-P\: \\The pathname written to standard output Shall not
-  #    contain any components that refer to files of type symbolic
-  #    link.\\
-  #    - \PWD\: \\An absolute pathname of the current working
-  #    directory. If an application sets or unsets the value of PWD,
-  #    the behavior of pwd is unspecified.\\
-  #+  - This \if..fi\ structure is a workaround for errexit and
-  #+  xtrace visibility
-  if stderr_cd_P=$(
-    cd -- "${HOME}"
-    cd -P -- . 2>&1 >/dev/null
-  )
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-    __print_only__error_stderr__ "Command \\cd\\ failed" "cd; cd -P ."
-    exit 1
-  fi
+  : "f:$?:${LINENO}"
 
   if __check_for_variable_assignment__ "PWD"
   then
@@ -2387,9 +2327,92 @@ else
   else
     : "f:$?:${LINENO}" #>
 
-    # Bug, try also \pwd -P\
+    # A call to \cd\ is supposed to assign a value to PWD.
+    #
+    # Notes, from Posix \08:
+    #  - Shell Command Language 2.6.1: \\If HOME is unset, the results
+    #  are unspecified.\\
+    #  - Spec. of \cd\, description of algorithm:
+    #    - (Step 1) \\If no directory operand is given and the HOME
+    #    environment variable is empty or undefined, the default
+    #    behavior is implementation-defined and no further steps
+    #    Shall be taken.\\
+    #      -- HOME aught to be defined.
+    #      -- A directory operand aught to be used.
+    #    - (Step 2) \\If no directory operand is given and the HOME
+    #    environment variable is set to a non-empty value, the cd
+    #    utility Shall behave as if the directory named in the HOME
+    #    environment variable was specified as the directory
+    #    operand.\\
+    #    - (Step 3) \\If the directory operand begins with a <slash>
+    #    character, set curpath to the operand and proceed to step 7.\\
+    #    - (Step 4) \\If the first component of the directory operand
+    #    is dot or dot-dot, proceed to step 6.\\
+    #    - (Step 6) \\If the -P option is in effect, set curpath to
+    #    the directory operand. Otherwise....\\
+    #      -- Use the -P option.
+    #    - (Step 7) \\If the -P option is in effect, proceed to step
+    #    10.\\
+    #    - (Step 10) \\The cd utility Shall then perform actions
+    #    equivalent to the chdir() function called with curpath as
+    #    the path argument. If these actions fail for any reason, the
+    #    cd utility Shall display an appropriate error message and the
+    #    remainder of this step Shall not be executed. ... If the -P
+    #    option is in effect, the PWD environment variable Shall be
+    #    set to the string that would be output by pwd -P. If there is
+    #    insufficient permission on the new directory, or on any
+    #    parent of that directory, to determine the current working
+    #    directory, the value of the PWD environment variable is
+    #    unspecified.\\
+    #      -- Any error message aught to be assigned to a variable.
+    #      -- The output of \pwd -P\ is relevant.
+    #    - \-P\: \\Handle the operand dot-dot physically; symbolic
+    #    link components Shall be resolved before dot-dot components
+    #    are processed.\\
+    #    - SYNOPSIS:
+    #      - \\cd [-L|-P] [directory]\\
+    #        - \directory\: \\An absolute or relative pathname of the
+    #        directory that Shall become the new working directory.
+    #        The interpretation of a relative pathname by cd depends
+    #        on the -L option and the CDPATH and PWD environment
+    #        variables. If directory is an empty string, the results
+    #        are unspecified.\\
+    #        -- disallow empty strings as operands.
+    #
+    #  - Posix \08 \pwd\:
+    #    - \\The pwd utility Shall write to standard output an
+    #    absolute pathname of the current working directory, which
+    #    does not contain the filenames dot or dot-dot.\\
+    #    - \-P\: \\The pathname written to standard output Shall not
+    #    contain any components that refer to files of type symbolic
+    #    link.\\
+    #    - \PWD\: \\An absolute pathname of the current working
+    #    directory. If an application sets or unsets the value of PWD,
+    #    the behavior of pwd is unspecified.\\
+    #+  - This \if..fi\ structure is a workaround for errexit and
+    #+  xtrace visibility
+    if stderr_cd_P=$(
+      cd -- "${HOME}"
+      cd -P -- . 2>&1 >/dev/null
+    )
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+      __print_only__error_stderr__ "Command \\cd\\ failed" "cd; cd -P ."
+      exit 1
+    fi
 
-    __print_only__warning_stderr__ "Parameter is undefined" "PWD"
+    if __check_for_variable_assignment__ "PWD"
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+
+      # Bug, try also \pwd -P\
+
+      __print_only__warning_stderr__ "Parameter is undefined" "PWD"
+    fi
   fi
 fi
 
