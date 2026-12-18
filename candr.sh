@@ -316,9 +316,7 @@ IFS='
 \set -f # Disable pathname expansion, per spec. on \env\.
 \unalias -a
 
-# In Solaris \sh\, \unset\ does\t have \-f\.
-#
-# \unset\ and \:\ are Special Built-ins.
+# A function could exist while a binary of the same name DNE.
 if unset -f : awk command getconf grep hash printf sort test 2>/dev/null
 then
   : "t:$?:${LINENO:-00}:a0" #>
@@ -326,7 +324,12 @@ else
   : "f:$?:${LINENO:-00}:a1" #>
   : "Command \\unset -f\\ returned non-zero"
 fi
-# Note, do not silence Stderr for this second \unset\ command.
+# Notes, 
+#   - In Solaris \sh\, \unset\ does\t have \-f\, so \unset [no
+#   arguments]\ is necessary.
+#   - \unset\ and \:\ are Special Built-ins, which causes some shells
+#   to error on \unset [no arguments]\.
+#   - Do not silence Stderr for this second \unset\ command.
 if unset awk command getconf grep hash printf sort test
 then
   : "t:$?:${LINENO:-00}:b0" #>
@@ -335,7 +338,7 @@ else
   : "Command \\unset\\ returned non-zero"
 fi
 
-#+ Workaround for bug in Dash version ~0.5.11-ish
+#+ Workaround for bug in Dash version ~0.5.12(-ish)
 if test -n "${LINENO:-}"
 then
   : "t:$?:${LINENO:-00}"
@@ -592,8 +595,7 @@ __check_for_presence_of_commands__ ()
       yn__print_only__value_of_path=Yes
       printf '%s: %s: %s\n' \
         "$0" "${local__text_for_print_notice}" "${lL}" 1>&2
-
-      # Bug? should the function return at this point?
+      # Bug? should the function return at this point? Answer: No. 
     fi
   done
   # Note, these variables aren\t declared as local, so they must
@@ -657,8 +659,8 @@ if  {
       eval unset    -f  "${command_group__posix_utilities}"
       eval unset    -f  "${command_group__posix_builtins}"
       eval unset        "${command_group__posix_utilities}"
-      # Note, attempting to \unset\ Special Built-ins is an error in
-      # numerous shells.
+      # Note, attempting to \unset [no arguments]\ Special Built-ins
+      # is an error in numerous shells.
       eval command -pv  "${command_group__posix_utilities}"
       eval command  -v  "${command_group__posix_builtins}"
     } >/dev/null
@@ -963,12 +965,15 @@ do
   else
     : "f:${ec4:=$?}:${LINENO}" #>
     return_code_for_script=${ec4:=$?}
-    __print_only__error_stderr__ "\\pathchk [no args]\\" "${mM}"
+    __print_only__error_stderr__ "\\pathchk [no arguments]\\" "${mM}"
 
     # Print the values of the relevant variables.
     __print_only__notice_stderr__ "Values of relevant system parameters"
+
+    # Bug, use content of variable re \getconf -a\.
+
     getconf -a | grep -E -e ^"PATH_MAX" -e ^"NAME_MAX"
-    break 1
+    break
   fi
 done
 :;: "End of loop";: #>
@@ -981,8 +986,19 @@ __exit_per_return_code_for_script__
   #exit "${LINENO}" #>
 
 
+# ToDo:
+#   Move 2nd Input Validation (IV) section up to here, ie, \Filenames
+#   beginning with a hyphen are disallowed.\
+#     - A - check for presence of \--\ input
+#       - 1 - Enforce the { [command] [options] [end of options]
+#       [arguments] } rule.
+#     - B - run 2nd \pathchk\ test, ie, move the \cut\ / \pathchk\
+#     block from Parse Input up to this 2nd IV block.
+
+
+
 :;: "Parse input"
-  #>
+  #>                      Buggy!  A few \break\s s\b \continue\s.
   #> Script Testing:
   #set -x #>
   : exit "${LINENO}" #>
