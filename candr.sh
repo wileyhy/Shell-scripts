@@ -77,7 +77,7 @@ script_version=26-12-17 # Script is incomplete & unfinished.
 #     - Variables of the form \ec1\ are used for transmitting the
 #     value of the exit code from the if list to \:\ into
 #     \return_code_for_script\.
-#     - Re __check_for_variable_assignment__
+#     - Re __check_for_variable_assignment__ (Note)
 #     This particular function is used in \if...fi\ tests, so the
 #     fact that it ends with a pipeline which could return false is
 #     intended. However, as a standalone function, if the variable at
@@ -411,28 +411,14 @@ unset \
 
 :;: "Define functions: Group 0, Level 0" #>
 
-:   "Define function:    __check_for_function_definition__" #>
-#
-# Usage:
-#   Calling function relies on the exit code of \grep\.
-#
-#     __check_for_function_definition__ [string]
-#     __check_for_function_definition__ "${local__name_of_function}"
-#
-__check_for_function_definition__ ()
-{
-  # Note, caller is expecting pipeline to end with \grep\, for exit
-  # code
-  command -V "$1" \
-    | head -n 1 \
-    | grep "function" >/dev/null
-}
-
 :   "Define function:    __reset_xtrace__" #>
 # Usage:
 #     __reset_xtrace__  [No arguments]
 #
-__reset_xtrace__ () { :; }
+__reset_xtrace__ () {
+  :
+  : "Leaving __reset_xtrace__";: #>
+}
 
 :   "Define function:    __xtrace_off__" #>
 # Unset xtrace and prepare to restore state.
@@ -457,168 +443,12 @@ __xtrace_off__ ()
 }
 
 
-:;: "Define functions: Group 0, Level 1" #>
-
-:   "Define function:    __unset_user_functions__" #>
-#
-# Usage:
-#   __unset_user_functions__  [string]
-#   __unset_user_functions__  "${foo}"
-#
-__unset_user_functions__ ()
-{
-  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
-  if __check_for_function_definition__ "${local__name_of_function}"
-  then
-    : "t:$?:${LINENO}" #>
-    : "Yes: attempt \\unset\\ of function"
-    if unset -- "${local__name_of_function}" #2>/dev/null
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-    fi
-    : "Was the function actually unset?"
-    if __check_for_function_definition__ "${local__name_of_function}"
-    then
-      : "t:$?:${LINENO}" "No, function was not unset" #>
-      :;: "Try again. Attempt \\unset -f\\ of function"
-      if unset -f -- "${local__name_of_function}" #2>/dev/null
-      then
-        : "t:$?:${LINENO}" #>
-      else
-        : "f:$?:${LINENO}" #>
-      fi
-      : "Again, was the function actually unset?"
-      if __check_for_function_definition__ "${local__name_of_function}"
-      then
-        : "t:$?:${LINENO}" "No, function was not unset" #>
-        # Note, one message split across two \printf\ commands.
-        printf '%s: Error: \\unset\\ and \\unset -f\\ ' \
-            "$0" 1>&2
-          printf 'of function failed: %s\n' \
-            "${local__name_of_function}" 1>&2
-        exit 1
-      else : "f:$?:${LINENO}" "Yes, function was unset" #>
-      fi
-    else : "f:$?:${LINENO}" "Yes, function was unset" #>
-    fi
-  else : "f:$?:${LINENO}" "No, function was not defined" #>
-  fi
-  : "Leaving __unset_user_functions__";: #>
-}
-  #>
-  #> Debug
-  #:;: #>
-  #_unset_user_functions__ "__reset_xtrace__" #>
-  #command -V __reset_xtrace__ #>
-  #exit "${LINENO}" #>
-
-
-:;: "Define functions: Group 0, Level 2" #>
-
-:   "Define function:    __check_for_presence_of_commands__" #>
-#
-# Usage:
-#   The double-hyphen is used as the third positional parameter for
-# the usual reason: do signify the end of options. It is required as
-# input.
-#
-#     __check_for_presence_of_commands__ \
-#         [Options for \command\] \
-#                   [Message]                   "--"  [Command names]
-#     __check_for_presence_of_commands__ \
-#         [-pv|-v]  "Some text"                 "--"  "foo.sh"
-#     __check_for_presence_of_commands__ \
-#         -pv       "Command is not in PATH"    "--"  "awk" "cd" 
-#     __check_for_presence_of_commands__ \
-#         -v        "Built-in is not available" "--"  "break" ":"
-#
-__check_for_presence_of_commands__ ()
-{
-  :;: "A minimum of four inputs are required"
-  if test $# -gt 3
-  then
-    : "t:$?:${LINENO}" #>
-    # These variables are named \local__\ but they actually are
-    # global.
-    local__option_for_command=$1
-    local__text_for_print_notice=$2
-    :;: "Third input must be a double-hyphen"
-    if test "--" = "$3"
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:$?:${LINENO}" #>
-      printf 'Error, positional parameters\n'
-      exit "${LINENO}"
-    fi
-    shift 3
-  else
-    : "f:$?:${LINENO}" #>
-    printf 'Error, positional parameters\n'
-    exit "${LINENO}"
-  fi
-  :;: "Loop on the remainder of positional parameters"
-  for lL
-  do
-      :;: "lL: \\${lL}\\";: #>
-    if command "${local__option_for_command}" -- "${lL}" >/dev/null
-    then
-      : "t:$?:${LINENO}" #>
-    else
-      : "f:${ec1:=$?}:${LINENO}" #>
-      return_code_for_script=${ec1:=$?}
-      yn__print_only__value_of_path=Yes
-      printf '%s: %s: %s\n' \
-        "$0" "${local__text_for_print_notice}" "${lL}" 1>&2
-    fi
-    __unset_user_functions__ "${lL}"
-  done
-  unset \
-    local__option_for_command \
-    local__text_for_print_notice
-  : "Leaving __check_for_presence_of_commands__";: #>
-  return "${return_code_for_script}"
-}
-  # __print_only__error_stderr__ "Input contains one or more non-printable strings"
-  # __print_only__warning_stderr__ "Command failed" "hash -r"
-  # __print_only__notice_stderr__ "Value of PATH" "${PATH}"
-  #exit "${LINENO}" #>
-  #>
-  #> Script Testing:
-  # __check_for_variable_assignment__ PATH #>
-  # __check_for_variable_assignment__ TTY #>
-  #exit "${LINENO}" #>
-
-
 :;: "Define functions: Group 1, Level 0" #>
 
-:   "Define function:    __check_for_variable_assignment__" #>
-# Usage:
-#   Caller relies on exit code of \return\, ie, value of \ec7\.
-#
-#     __check_for_variable_assignment__ [Unexpanded variable name]
-#     __check_for_variable_assignment__ HOME
-#
-__check_for_variable_assignment__ ()
-{
-  #+ This particular if..fi handles errexit and prints info in
-  #+ xtrace.
-  unset ec7
-  if set | grep -E -e "^${1}=.+" 2>/dev/null 1>&2
-  then
-    : "t:${ec7:=$?}:${LINENO}" #>
-  else
-    : "f:${ec7:=$?}:${LINENO}" #>
-  fi
-  : "Leaving __check_for_variable_assignment__";: #>
-  return "${ec7}"
-}
-
-# Bug? The message formatting is standardized, but it\s slower.
-
 :   "Define function:    __print_only__message_stderr__" #>
+#
+#     # Bug? The message formatting is standardized, but it\s slower.
+#
 # Usage:
 #   The first parameter can be the content of \$0 or some other
 # string. The fourth parameter prints within angle brackets. Later
@@ -703,249 +533,79 @@ __print_only__message_stderr__ ()
 }
 
 
-:;: "Define functions: Group 1, Level 1" #>
-
-:   "Define function:    __input_required__" #>
-# Usage:    __input_required__ "$@"
-#
-__input_required__ ()
-{
-  if test 0 -lt "$#"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-    __print_only__message_stderr__ "${special_variable_zero}" "Input required"
-    printf '%s\n' "${usage_msg:?}"
-    exit 1
-  fi
-  : "Leaving __input_required__";: #>
-}
-
-:   "Define function:    __print_only__error_stderr__" #>
-# Usage:
-#        __print_only__error_stderr__   [Description]         [Data]
-#        __print_only__error_stderr__   "Zero length input" \
-#                                    (Later inputs can be omitted)
-#
-__print_only__error_stderr__  ()
-{
-  __print_only__message_stderr__ \
-    "${special_variable_zero}" "Error"   "$1" "${2:-}"
-  : "Leaving __print_only__error_stderr__";: #>
-}
-
-:   "Define function:    __print_only__notice_stderr__" #>
-# Usage:
-#        __print_only__notice_stderr__  [Description]   [Data]
-#        __print_only__notice_stderr__  "Value of PATH" "${PATH}"
-#
-__print_only__notice_stderr__  ()
-{
-  __print_only__message_stderr__ \
-    "${special_variable_zero}" "Notice"  "$1" "${2:-}"
-  : "Leaving __print_only__notice_stderr__";: #>
-}
-
-:   "Define function:    __print_only__warning_stderr__" #>
-# Usage:
-#         __print_only__warning_stderr__  [Description]     [Data]
-#         __print_only__warning_stderr__  "Command failed"  "hash -r"
-#
-__print_only__warning_stderr__ ()
-{
-  __print_only__message_stderr__ \
-    "${special_variable_zero}" "Warning" "$1" "${2:-}"
-  : "Leaving __print_only__warning_stderr__";: #>
-}
-
-
 :;: "Define functions: Group 1, Level 2" #>
-
-:   "Define function:    __exit_per_return_code_for_script__" #>
-# Usage:
-#   If the value of variable \return_code_for_script\ is non-zero,
-# then exit.
-#
-#       __exit_per_return_code_for_script__ [no arguments]
-#
-__exit_per_return_code_for_script__ ()
-{
-    #set -x #>
-  : "Test \\return_code_for_script\\"
-  if test 0 -eq "${return_code_for_script}"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-    #__print_only__notice_stderr__ "Exiting"
-    exit "${return_code_for_script}"
-  fi
-  : "Leaving __exit_per_return_code_for_script__";: #>
-}
-
-:   "Define function:    __make_sure_variable_is_defined_properly__" #>
-# Usage:
-#   Test possible values of [variable].
-#
-#  __make_sure_variable_is_defined_properly__ \
-#          [Unexpanded variable name] [affirmative|negative|Y]
-#
-#>  If any of the tests fail, then \global__assign_variable\ should have
-#>  a value of \Y__*\. If all of the tests succeed then
-#>  \global__assign_variable\ should have a value of either
-#>  \affirmative__*\ or \negative__*\.
-#>
-#>  \Y\ and \affirmative\ indicate that the value of the
-#>  unexpanded variable name at $1 should be changed; \negative\
-#>  indicates that the value of the value of $1 should not be
-#>  changed.
-#>
-#>  Valid values for $2 and their meanings are:
-#>
-#>    values            # tests       change variable?
-#>    ####################################################
-#>    Y                 # failed      do change
-#>    affirmative       # passed      do change
-#>    negative          # passed      do not change
-#>
-#>  In the script as it is, \global__assign_variable\ is a 
-#>  necessary parameter.
-#>  
-__make_sure_variable_is_defined_properly__ ()
-{
-  unset global__assign_variable
-  if __check_for_variable_assignment__ "$1"
-  then
-    : "t:$?:${LINENO}" #>
-    if test -n "$1" # Confirmation test
-    then
-      : "t:$?:${LINENO}" #>
-      if eval test -e '$'"$1"
-      then
-        : "t:$?:${LINENO}" #>
-        if eval test -d '$'"$1"
-        then
-          : "t:$?:${LINENO}" #>
-          # Note, \pathchk [no arguments]\ checks for non-searchable
-          # directories.
-          if eval test -r '$'"$1"
-          then
-            : "t:$?:${LINENO}" #>
-            if eval test -w '$'"$1"
-            then
-              : "t:$?:${LINENO}" #>
-              global__assign_variable="$2__$1"
-            else
-              : "f:0:${LINENO}" "Directory is not writeable" #>
-              global__assign_variable="Y__$1"
-            fi
-          else
-            : "f:0:${LINENO}" "Directory is not readable" #>
-            global__assign_variable="Y__$1"
-          fi
-        else
-          : "f:0:${LINENO}" "Filesystem object is not a directory" #>
-          global__assign_variable="Y__$1"
-        fi
-      else
-        : "f:0:${LINENO}" "Filesystem object DNE" #>
-        global__assign_variable="Y__$1"
-      fi
-    else
-      : "f:0:${LINENO}" #>
-      global__assign_variable="Y__$1"
-      __print_only__error_stderr__ "Conflicting data" "Line:${LINENO}"
-      exit 2
-    fi
-  else
-    : "f:0:${LINENO}" "Parameter $1 is undefined" #>
-    global__assign_variable="Y__$1"
-  fi
-  : "Leaving __make_sure_variable_is_defined_properly__'";: #>
-}
-
-:   "Define function:    __print_only__error_invalid_argument__" #>
-# Usage:    __print_only__error_invalid_argument__ \
-#                     [option in question] [optional line number]
-#           __print_only__error_invalid_argument__ \
-#                     "${foo}"              "${LINENO}"
-#
-__print_only__error_invalid_argument__ ()
-{
-  printf '\n'
-  __print_only__error_stderr__ "Invalid argument per" "$1"
-  __print_only__message_stderr__ "$(
-      printf 'Try %b%s%b for more information.\n' \
-        '\047' "${special_variable_zero} -h" '\047'
-      )"
-  printf '\n'
-}
-
-:   "Define function:    __print_only__results__" #>
-# Usage:  __print_only__results__ [Script input] \
-#                                   [${canpth}|${nsfod}] \
-#                                              [optional redirection]
-# Usage:  __print_only__results__ "${qQ}" \
-#                                       "${nsfod}" >&2
-#                                                 ^redirect to STDERR
-# Usage:  __print_only__results__ "${qQ}" \
-#                                       "${canpth}"
-#                                            ^normal output to STDOUT
-# shellcheck disable=SC2329
-__print_only__results__ ()
-{
-    #set -x #>
-    : #>
-    : "local variables:"
-    : "pound: <$#>" #>
-    : "ampersand:" "$@" #>
-    : "\$1: $1"
-    : "\$2: $2"
-    : "\$return_code_for_script: ${return_code_for_script:-}" #>
-    : "\$global__yn__output_verbose_on: ${global__yn__output_verbose_on:-}" #>
-    #exit "${LINENO}" #>
-
-  :;: "If there was an error, then switch verbose to \\on\\"
-  if test 0 -eq "${return_code_for_script}"
-  then
-    : "t:$?:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
-    global__yn__output_verbose_on=Yes
-  fi
-
-  :;: "\\case\\ on \\global__yn__output_verbose_on\\"
-  case "${global__yn__output_verbose_on}" in
-    [Yy]* )
-      : "\\case\\ branch: \\Y\\" #>
-      printf '%s: %b%s%b -> %s\n' \
-        "${special_variable_zero}" "\047" "$1" "\047" "$2"
-      ;;
-    [Nn]* )
-      : "\\case\\ branch: \\N\\" #>
-      printf '%s\n' "$2"
-      ;;
-    * )
-      __print_only__error_stderr__ "Unreachable code" "Line:${LINENO}"
-      exit 2
-      ;;
-  esac
-    #>
-    #exit "${LINENO}" #>
-}
-  #>
-  #_reset_xtrace__ () { :; } #>
-  #command -V __reset_xtrace__ #>
-  #:;: #>
-  #>
-  #> Script Testing
-  # __input_required__ "$@" #>
-  #exit "${LINENO}" #>
 
 
 :;: "Commands"
+
+:   "Define function:    __check_for_function_definition__" #>
 #
+# Usage:
+#   Calling function relies on the exit code of \grep\.
+#
+#     __check_for_function_definition__ [string]
+#     __check_for_function_definition__ "${local__name_of_function}"
+#
+__check_for_function_definition__ ()
+{
+  # Note, caller is expecting pipeline to end with \grep\, for exit
+  # code
+  command -V "$1" \
+    | head -n 1 \
+    | grep "function" >/dev/null
+  : "Leaving __check_for_function_definition__";: #>
+
+}
+
+:   "Define function:    __unset_user_functions__" #>
+#
+# Usage:
+#   __unset_user_functions__  [string]
+#   __unset_user_functions__  "${foo}"
+#
+__unset_user_functions__ ()
+{
+  :;: "Is the function \\${local__name_of_function:="$1"}\\ defined?"
+  if __check_for_function_definition__ "${local__name_of_function}"
+  then
+    : "t:$?:${LINENO}" #>
+    : "Yes: attempt \\unset\\ of function"
+    if unset -- "${local__name_of_function}" #2>/dev/null
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+    fi
+    : "Was the function actually unset?"
+    if __check_for_function_definition__ "${local__name_of_function}"
+    then
+      : "t:$?:${LINENO}" "No, function was not unset" #>
+      :;: "Try again. Attempt \\unset -f\\ of function"
+      if unset -f -- "${local__name_of_function}" #2>/dev/null
+      then
+        : "t:$?:${LINENO}" #>
+      else
+        : "f:$?:${LINENO}" #>
+      fi
+      : "Again, was the function actually unset?"
+      if __check_for_function_definition__ "${local__name_of_function}"
+      then
+        : "t:$?:${LINENO}" "No, function was not unset" #>
+        # Note, one message split across two \printf\ commands.
+        printf '%s: Error: \\unset\\ and \\unset -f\\ ' \
+            "$0" 1>&2
+          printf 'of function failed: %s\n' \
+            "${local__name_of_function}" 1>&2
+        exit 1
+      else : "f:$?:${LINENO}" "Yes, function was unset" #>
+      fi
+    else : "f:$?:${LINENO}" "Yes, function was unset" #>
+    fi
+  else : "f:$?:${LINENO}" "No, function was not defined" #>
+  fi
+  : "Leaving __unset_user_functions__";: #>
+}
+
 # Remove the hash table.
   #>
   #> Script Testing:
@@ -995,6 +655,72 @@ __xtrace_off__ "${LINENO}"
 
 
 # Utilities
+
+:   "Define function:    __check_for_presence_of_commands__" #>
+#
+# Usage:
+#   The double-hyphen is used as the third positional parameter for
+# the usual reason: do signify the end of options. It is required as
+# input.
+#
+#     __check_for_presence_of_commands__ \
+#         [Options for \command\] \
+#                   [Message]                   "--"  [Command names]
+#     __check_for_presence_of_commands__ \
+#         [-pv|-v]  "Some text"                 "--"  "foo.sh"
+#     __check_for_presence_of_commands__ \
+#         -pv       "Command is not in PATH"    "--"  "awk" "cd" 
+#     __check_for_presence_of_commands__ \
+#         -v        "Built-in is not available" "--"  "break" ":"
+#
+__check_for_presence_of_commands__ ()
+{
+  :;: "A minimum of four inputs are required"
+  if test $# -gt 3
+  then
+    : "t:$?:${LINENO}" #>
+    # These variables are named \local__\ but they actually are
+    # global.
+    local__option_for_command=$1
+    local__text_for_print_notice=$2
+    :;: "Third input must be a double-hyphen"
+    if test "--" = "$3"
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:$?:${LINENO}" #>
+      printf 'Error, positional parameters\n'
+      exit "${LINENO}"
+    fi
+    shift 3
+  else
+    : "f:$?:${LINENO}" #>
+    printf 'Error, positional parameters\n'
+    exit "${LINENO}"
+  fi
+  :;: "Loop on the remainder of positional parameters"
+  for lL
+  do
+      :;: "lL: \\${lL}\\";: #>
+    if command "${local__option_for_command}" -- "${lL}" >/dev/null
+    then
+      : "t:$?:${LINENO}" #>
+    else
+      : "f:${ec1:=$?}:${LINENO}" #>
+      return_code_for_script=${ec1:=$?}
+      yn__print_only__value_of_path=Yes
+      printf '%s: %s: %s\n' \
+        "$0" "${local__text_for_print_notice}" "${lL}" 1>&2
+    fi
+    __unset_user_functions__ "${lL}"
+  done
+  unset \
+    local__option_for_command \
+    local__text_for_print_notice
+  : "Leaving __check_for_presence_of_commands__";: #>
+  return "${return_code_for_script}"
+}
+
 __check_for_presence_of_commands__ "-pv" "Command is not in PATH" -- \
   "awk" \
   "cd" \
@@ -1049,6 +775,28 @@ fi
 
 
 # If any of the commands were missing, then exit.
+
+:   "Define function:    __exit_per_return_code_for_script__" #>
+# Usage:
+#   If the value of variable \return_code_for_script\ is non-zero,
+# then exit.
+#
+#       __exit_per_return_code_for_script__ [no arguments]
+#
+__exit_per_return_code_for_script__ ()
+{
+    #set -x #>
+  : "Test \\return_code_for_script\\"
+  if test 0 -eq "${return_code_for_script}"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+    exit "${return_code_for_script}"
+  fi
+  : "Leaving __exit_per_return_code_for_script__";: #>
+}
+
 __exit_per_return_code_for_script__
   #>
   #set -x #>
@@ -1063,9 +811,40 @@ __exit_per_return_code_for_script__
     #./candr.xtrace "$(dd if=/dev/urandom bs=32b count=1 2>/dev/null)" #>
     #reset; clear; ./candr.xtrace -v "" #>
     #reset; clear; ./candr.xtrace -v -foo #>
-    #reset; clear; ./candr.xtrace -v foooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo #>
+    #reset; clear; ./candr.xtrace -v foooooooooooooooooooooooooooo \
+    #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo \
+    #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo \
+    #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo \
+    #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo \
+    #ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo #>
     #reset; clear; ./candr.xtrace -v /-foo #>
     #>
+
+:   "Define function:    __print_only__error_stderr__" #>
+# Usage:
+#        __print_only__error_stderr__   [Description]         [Data]
+#        __print_only__error_stderr__   "Zero length input" \
+#                                    (Later inputs can be omitted)
+#
+__print_only__error_stderr__  ()
+{
+  __print_only__message_stderr__ \
+    "${special_variable_zero}" "Error"   "$1" "${2:-}"
+  : "Leaving __print_only__error_stderr__";: #>
+}
+
+:   "Define function:    __print_only__notice_stderr__" #>
+# Usage:
+#        __print_only__notice_stderr__  [Description]   [Data]
+#        __print_only__notice_stderr__  "Value of PATH" "${PATH}"
+#
+__print_only__notice_stderr__  ()
+{
+  __print_only__message_stderr__ \
+    "${special_variable_zero}" "Notice"  "$1" "${2:-}"
+  : "Leaving __print_only__notice_stderr__";: #>
+}
+
 for mM
 do
     :;: "Top of loop";: #>
@@ -1161,11 +940,47 @@ __exit_per_return_code_for_script__
   #set -- --verbos #>
   #set -- --brie #>
 
+:   "Define function:    __input_required__" #>
+# Usage:    __input_required__ "$@"
+#
+__input_required__ ()
+{
+  if test 0 -lt "$#"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+    __print_only__message_stderr__ "${special_variable_zero}" "Input required"
+    printf '%s\n' "${usage_msg:?}"
+    exit 1
+  fi
+  : "Leaving __input_required__";: #>
+}
+
 __input_required__ "$@"
 
 : "\\case\\ on positional paramters of the script"
 for nN
 do
+
+:   "Define function:    __print_only__error_invalid_argument__" #>
+# Usage:    __print_only__error_invalid_argument__ \
+#                     [option in question] [optional line number]
+#           __print_only__error_invalid_argument__ \
+#                     "${foo}"              "${LINENO}"
+#
+__print_only__error_invalid_argument__ ()
+{
+  printf '\n'
+  __print_only__error_stderr__ "Invalid argument per" "$1"
+  __print_only__message_stderr__ "$(
+      printf 'Try %b%s%b for more information.\n' \
+        '\047' "${special_variable_zero} -h" '\047'
+      )"
+  printf '\n'
+  : "Leaving __print_only__error_invalid_argument__";: #>
+}
+
   :;: "Test \\return_code_for_script\\" #> 
   # In case the script\s structure is changed.
   if test 0 -eq "${return_code_for_script}"
@@ -1825,7 +1640,7 @@ fi
   #set -x
   #: exit "${LINENO}"
  
-
+ 
 :;: "Unset Environment Variables"
   #>
   #> Script Testing:
@@ -1837,6 +1652,29 @@ fi
   #set | grep -E "^${pP}=.+"; echo $? #>
   #LD_PRELOAD=x #>
   #>
+
+:   "Define function:    __check_for_variable_assignment__" #>
+# Usage:
+#   Caller relies on exit code of \return\, ie, value of \ec7\.
+#
+#     __check_for_variable_assignment__ [Unexpanded variable name]
+#     __check_for_variable_assignment__ HOME
+#
+__check_for_variable_assignment__ ()
+{
+  #+ This particular if..fi handles errexit and prints info in
+  #+ xtrace.
+  unset ec7
+  if set | grep -E -e "^${1}=.+" 2>/dev/null 1>&2
+  then
+    : "t:${ec7:=$?}:${LINENO}" #>
+  else
+    : "f:${ec7:=$?}:${LINENO}" #>
+  fi
+  : "Leaving __check_for_variable_assignment__";: #>
+  return "${ec7}"
+}
+
 for pP in \
   CDPATH \
   OLDPWD
@@ -1913,6 +1751,17 @@ done
   #>
   #set -x #>
 
+:   "Define function:    __print_only__warning_stderr__" #>
+# Usage:
+#         __print_only__warning_stderr__  [Description]     [Data]
+#         __print_only__warning_stderr__  "Command failed"  "hash -r"
+#
+__print_only__warning_stderr__ ()
+{
+  __print_only__message_stderr__ \
+    "${special_variable_zero}" "Warning" "$1" "${2:-}"
+  : "Leaving __print_only__warning_stderr__";: #>
+}
 
 if      test -n "${HOME}" \
   &&    test -e "${HOME}" \
@@ -1948,6 +1797,87 @@ else
     home_original=${HOME}
 
     # Bug, is \global__assign_variable\ extraneous?
+    
+:   "Define function:    __make_sure_variable_is_defined_properly__" #>
+# Usage:
+#   Test possible values of [variable].
+#
+#  __make_sure_variable_is_defined_properly__ \
+#          [Unexpanded variable name] [affirmative|negative|Y]
+#
+#>  If any of the tests fail, then \global__assign_variable\ should have
+#>  a value of \Y__*\. If all of the tests succeed then
+#>  \global__assign_variable\ should have a value of either
+#>  \affirmative__*\ or \negative__*\.
+#>
+#>  \Y\ and \affirmative\ indicate that the value of the
+#>  unexpanded variable name at $1 should be changed; \negative\
+#>  indicates that the value of the value of $1 should not be
+#>  changed.
+#>
+#>  Valid values for $2 and their meanings are:
+#>
+#>    values            # tests       change variable?
+#>    ####################################################
+#>    Y                 # failed      do change
+#>    affirmative       # passed      do change
+#>    negative          # passed      do not change
+#>
+#>  In the script as it is, \global__assign_variable\ is a 
+#>  necessary parameter.
+#>  
+__make_sure_variable_is_defined_properly__ ()
+{
+  unset global__assign_variable
+  if __check_for_variable_assignment__ "$1"
+  then
+    : "t:$?:${LINENO}" #>
+    if test -n "$1" # Confirmation test
+    then
+      : "t:$?:${LINENO}" #>
+      if eval test -e '$'"$1"
+      then
+        : "t:$?:${LINENO}" #>
+        if eval test -d '$'"$1"
+        then
+          : "t:$?:${LINENO}" #>
+          # Note, \pathchk [no arguments]\ checks for non-searchable
+          # directories.
+          if eval test -r '$'"$1"
+          then
+            : "t:$?:${LINENO}" #>
+            if eval test -w '$'"$1"
+            then
+              : "t:$?:${LINENO}" #>
+              global__assign_variable="$2__$1"
+            else
+              : "f:0:${LINENO}" "Directory is not writeable" #>
+              global__assign_variable="Y__$1"
+            fi
+          else
+            : "f:0:${LINENO}" "Directory is not readable" #>
+            global__assign_variable="Y__$1"
+          fi
+        else
+          : "f:0:${LINENO}" "Filesystem object is not a directory" #>
+          global__assign_variable="Y__$1"
+        fi
+      else
+        : "f:0:${LINENO}" "Filesystem object DNE" #>
+        global__assign_variable="Y__$1"
+      fi
+    else
+      : "f:0:${LINENO}" #>
+      global__assign_variable="Y__$1"
+      __print_only__error_stderr__ "Conflicting data" "Line:${LINENO}"
+      exit 2
+    fi
+  else
+    : "f:0:${LINENO}" "Parameter $1 is undefined" #>
+    global__assign_variable="Y__$1"
+  fi
+  : "Leaving __make_sure_variable_is_defined_properly__'";: #>
+}
 
     __make_sure_variable_is_defined_properly__ \
         "HOME" "negative"
@@ -2439,6 +2369,59 @@ nsfod="(No such file or directory)"
 # See Posix \08, Base Definitions, General Concepts,
 #   4.12 Pathname Resolution
 
+:   "Define function:    __print_only__results__" #>
+# Usage:  __print_only__results__ [Script input] \
+#                                   [${canpth}|${nsfod}] \
+#                                              [optional redirection]
+# Usage:  __print_only__results__ "${qQ}" \
+#                                       "${nsfod}" >&2
+#                                                 ^redirect to STDERR
+# Usage:  __print_only__results__ "${qQ}" \
+#                                       "${canpth}"
+#                                            ^normal output to STDOUT
+# shellcheck disable=SC2329
+__print_only__results__ ()
+{
+    #set -x #>
+    : #>
+    : "local variables:"
+    : "pound: <$#>" #>
+    : "ampersand:" "$@" #>
+    : "\$1: $1"
+    : "\$2: $2"
+    : "\$return_code_for_script: ${return_code_for_script:-}" #>
+    : "\$global__yn__output_verbose_on: ${global__yn__output_verbose_on:-}" #>
+    #exit "${LINENO}" #>
+
+  :;: "If there was an error, then switch verbose to \\on\\"
+  if test 0 -eq "${return_code_for_script}"
+  then
+    : "t:$?:${LINENO}" #>
+  else
+    : "f:$?:${LINENO}" #>
+    global__yn__output_verbose_on=Yes
+  fi
+
+  :;: "\\case\\ on \\global__yn__output_verbose_on\\"
+  case "${global__yn__output_verbose_on}" in
+    [Yy]* )
+      : "\\case\\ branch: \\Y\\" #>
+      printf '%s: %b%s%b -> %s\n' \
+        "${special_variable_zero}" "\047" "$1" "\047" "$2"
+      ;;
+    [Nn]* )
+      : "\\case\\ branch: \\N\\" #>
+      printf '%s\n' "$2"
+      ;;
+    * )
+      __print_only__error_stderr__ "Unreachable code" "Line:${LINENO}"
+      exit 2
+      ;;
+  esac
+  : "Leaving __print_only__results__";: #>
+    #>
+    #exit "${LINENO}" #>
+}
 
 for qQ
 do
