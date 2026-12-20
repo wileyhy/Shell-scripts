@@ -244,15 +244,14 @@ do
 
 
   #:;: "Verify the divisor is an integer."
-  if printf '%s' "${divisor}" \
+  # If it is, then move to the next step.
+  if ! printf '%s' "${divisor}" \
     | grep -E '^[0-9]+$' >/dev/null
   then
-    #: t #<>
-    #: # If it is, then move to the next step.
-  else
-    #: f$? #<>
+    #: "!f$?" #<>
     echo error
     exit "${LINENO}"
+  #else : "!t:$?" #<>
   fi
 
 
