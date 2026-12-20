@@ -3,6 +3,7 @@
 # shellcheck disable=SC2319,SC2312
 
   # Script is finished - 12 Sept 2026 WY
+  script_version=26.12.19
 
 ##<> Debug
 #reset #<>
