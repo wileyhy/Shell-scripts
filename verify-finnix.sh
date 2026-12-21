@@ -233,14 +233,13 @@ then
   : "t:0:${LINENO}" #>
   string_2_jsn=": JSON text data"
 
-  if file "${jsn_abspth}" \
+  if ! file "${jsn_abspth}" \
     | grep "${string_2_jsn}"$ >/dev/null
   then
-    : "t:0:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     __error_exit__ "${LINENO}" \
       "Per \\file\\: \\${string_2_jsn}\\ file not found."
+  else : "!t:0:${LINENO}" #>
   fi
 else
   : "f:$?:${LINENO}" #>
