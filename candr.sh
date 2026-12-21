@@ -969,10 +969,8 @@ do
 
     # Print the values of the relevant variables.
     __print_only__notice_stderr__ "Values of relevant system parameters"
-
-    # Bug, use content of variable re \getconf -a\.
-
-    getconf -a | grep -E -e ^"PATH_MAX" -e ^"NAME_MAX"
+    printf '%s\n' "${stdout_05_getconf_a}" \
+      | grep -E -e ^"PATH_MAX" -e ^"NAME_MAX"
     break
   fi
 done
