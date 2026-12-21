@@ -111,8 +111,7 @@ if [ -n "${command_list}" ]
 then
   : "t:0:${LINENO}" #>
   __error_exit__ "${LINENO}" "Command(s) not found: ${command_list}"
-else
-  : "f:$?:${LINENO}" #>
+else : "f:$?:${LINENO}" #>
 fi
 unset command_list cM
 :
