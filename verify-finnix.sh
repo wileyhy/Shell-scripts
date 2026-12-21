@@ -97,12 +97,11 @@ set -- awk file gpg grep jq md5sum sha256sum sha512sum ssh-keygen
 
 for cM
 do
-  if command -v "${cM}" >/dev/null
+  if ! command -v "${cM}" >/dev/null
   then
-    : "t:0:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     command_list="${command_list} ${cM} "
+  else : "!t:0:${LINENO}" #>
   fi
 done
 
