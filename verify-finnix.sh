@@ -138,13 +138,12 @@ then
   : "t:0:${LINENO}" #>
   string_0_iso=": ISO 9660 "
 
-  if file "${iso_abspth}" \
+  if ! file "${iso_abspth}" \
     | grep "${string_0_iso}" >/dev/null
   then
-    : "t:0:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     __error_exit__ "${LINENO}" "String not found: ${string_0_iso}"
+  else : "!t:0:${LINENO}" #>
   fi
 else
   : "f:$?:${LINENO}" #>
