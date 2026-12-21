@@ -196,13 +196,12 @@ if [ -n "${maj_vers}" ]
 then
   : "t:0:${LINENO}" #>
   :
-  if printf '%d' "${maj_vers}" \
+  if ! printf '%d' "${maj_vers}" \
     | grep -qxEe '[0-9]{3,}'
   then
-    : "t:0:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     __error_exit__ "${LINENO}" "Major version info not identified."
+  else : "!t:0:${LINENO}" #>
   fi
 else
   : "f:$?:${LINENO}" #>
