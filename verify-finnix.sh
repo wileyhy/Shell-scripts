@@ -35,8 +35,9 @@ if   ls ./*.iso  >/dev/null \
   && ls ./*.gpg  >/dev/null \
   && ls ./*.json >/dev/null
 then
-  : "t:0:${LINENO}"
+  : "t:$?:${LINENO}"
 else
+  : "f:$?:${LINENO}"
   printf '#\n# Verify Finnix: \n#   This script is intended to be run '
   printf 'from the directory where the Finnix\n# ISO files, etc. have '
   printf 'been downloaded.\n#\n\n'
