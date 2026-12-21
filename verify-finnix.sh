@@ -54,9 +54,8 @@ ssh_eml='file-signing@finnix.org'
 # Functions
 #
 : "Define function: __error_exit__"
-#
 # Usage:    __error_exit__ [line number] [message string]
-#           __error_exit__ "${LINENO}" "Message."
+# Usage:    __error_exit__ "${LINENO}" "Message."
 #
 __error_exit__ ()
 {
@@ -68,9 +67,8 @@ __error_exit__ ()
 # Bug, add redirections to Stdout or Stderr, and assign variable outside of the function, so the assignment statement calls the function.
 
 : "Define function: __get_files__"
-#
 # Usage:    __get_files__ [file extension]
-#           __get_files__ "iso"
+# Usage:    __get_files__ "iso"
 #
 __get_files__ ()
 {
