@@ -65,6 +65,8 @@ __error_exit__ ()
   exit 1
 }
 
+# Bug, add redirections to Stdout or Stderr, and assign variable outside of the function, so the assignment statement calls the function.
+
 : "Define function: __get_files__"
 #
 # Usage:    __get_files__ [file extension]
