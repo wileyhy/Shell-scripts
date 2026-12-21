@@ -91,6 +91,8 @@ __get_files__ ()
   esac
 }
 
+# Bug, change variable name \command_list\ to \list__missing_commands\.
+
 
 # List of required commands
 command_list=
