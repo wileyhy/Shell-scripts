@@ -170,14 +170,13 @@ then
   : "t:0:${LINENO}" #>
   string_1_gpg=": PGP signature "
 
-  if file "${gpg_abspth}" \
+  if ! file "${gpg_abspth}" \
     | grep "${string_1_gpg}" >/dev/null
   then
-    : "t:0:${LINENO}" #>
-  else
-    : "f:$?:${LINENO}" #>
+    : "!f:$?:${LINENO}" #>
     __error_exit__ "${LINENO}" \
       "String not found: ${string_1_gpg}."
+  else : "!t:0:${LINENO}" #>
   fi
 else
   : "f:$?:${LINENO}" #>
