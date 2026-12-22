@@ -367,21 +367,19 @@ then
         : "f:$?:${LINENO}" #>
         printf 'Zero PGP keys processed.\n'
         :
-        if gpg --list-keys \
+        if ! gpg --list-keys \
           | grep "${output_4_gpg}" >/dev/null
         then
-          : "t:0:${LINENO}" #>
-        else
-          : "f:$?:${LINENO}" #>
+          : "!f:$?:${LINENO}" #>
           __error_exit__ "${LINENO}" "Zero keys received, and the key is not on disk."
+        else : "!t:0:${LINENO}" #>
         fi
       fi
     else
       : "f:$?:${LINENO}" #>
       __error_exit__ "${LINENO}" "Data not found"
     fi
-  else
-    : "f:$?:${LINENO}" #>
+  else : "f:$?:${LINENO}" #>
   fi
 
   # Bug, 
