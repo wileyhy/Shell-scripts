@@ -3,6 +3,7 @@
 # shellcheck disable=SC2292
 #
 #   Script is finished - 12 Sept 2026 WY
+    script_version=26.12.21
 #
 # Relevant websites, c. Oct. 2026
 #   https://www.finnix.org
