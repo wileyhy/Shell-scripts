@@ -93,7 +93,7 @@ do
   if (( ${#digest_binaries[@]} < 3 ))
   then
     #: t #>
-    if command -v "${BB}" >/dev/null
+    if command -v "${AA}" >/dev/null
     then
       #: t #>
       printf '\n\tWarning: using an unsecure digest function: %s\n.' "${AA}"
