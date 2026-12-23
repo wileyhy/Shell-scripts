@@ -3,13 +3,13 @@
 # shellcheck disable=SC2319,SC2312
 
   # Script is finished - 12 Sept 2026 WY
-  script_version=26.12.19
+  script_version="26.12.23"
 
-##<> Debug
-#reset #<>
-#clear #<>
-#set -x #<>
-set -e #<>
+##> Debug
+#reset #>
+#clear #>
+#set -x #>
+set -e #>
 set -u
 set -C
 shopt -s nullglob inherit_errexit
@@ -36,21 +36,21 @@ _remove_data_files_()
     if [[ -f "${FF}" ]] \
       && [[ ! -L "${FF}" ]]
     then
-      #: t #<>
+      #: t #>
       if ! rm -- "${FF}";
       then
-        #: "!f:$?" #<>
+        #: "!f:$?" #>
         printf '\n\tCommand \rm\ failed; exiting.'
         exit "${LINENO}"
-      #else : "!t:$?" #<>
+      #else : "!t:$?" #>
       fi
-    #else : "f:$?" #<>
+    #else : "f:$?" #>
     fi
   done
 }
 _remove_data_files_
 
-  #set -x #<>
+  #set -x #>
 
 
 ## Variables
@@ -72,17 +72,17 @@ do
   #:;: "Command must exist in PATH."
   if command -v "${BB}" >/dev/null
   then
-    #: t #<>
+    #: t #>
     if (( ${#digest_binaries[@]} < 3 ))
     then
-      #: t #<>
+      #: t #>
       digest_binaries+=( "${BB}" )
     else
-      #: f:$? #<>
+      #: f:$? #>
       break
     fi
   else
-    #: f:$? #<>
+    #: f:$? #>
     continue
   fi
 done
@@ -92,16 +92,16 @@ for AA in md5sum cksum sum;
 do
   if (( ${#digest_binaries[@]} < 3 ))
   then
-    #: t #<>
+    #: t #>
     if command -v "${BB}" >/dev/null
     then
-      #: t #<>
-      printf '\n\tWarning: using insecure digest function: %s\n.' "${AA}"
+      #: t #>
+      printf '\n\tWarning: using an unsecure digest function: %s\n.' "${AA}"
       digest_binaries+=( "${AA}" )
-    #else : f:$? #<>
+    #else : f:$? #>
     fi
   else
-    #: f:$? #<>
+    #: f:$? #>
     break
   fi
 done
@@ -129,23 +129,23 @@ do
   current_file=${next_file}
   next_file=${file}_$(( ++ii ))
 
-    #set -x #<>
+    #set -x #>
 
 
   #:;: "Assign values to variables using data from file."
   # Note, \read\ requires a trailing newline.
   read -r dividend divisor _ < "${current_file}";
 
-    #dividend=$( sha256sum <<< "${dividend}" ) #<>
-    #declare -p dividend divisor ii current_file next_file #<>
+    #dividend=$( sha256sum <<< "${dividend}" ) #>
+    #declare -p dividend divisor ii current_file next_file #>
 
 
   #:;: "Remove any filenames from the divisor, or dashes."
   if [[ ${divisor} =~ ^(-|/[[:alnum:]]*/.*)$ ]]
   then
-    #: t #<>
-    divisor=;
-  #else : f:$? #<>
+    #: t #>
+    divisor=""
+  #else : f:$? #>
   fi
 
   #:;: "Remove any non-integer characters or leading zeros, "
@@ -154,17 +154,17 @@ do
   _remove_non_integers_and_leading_zeros_()
   {
     local var
-    var=${1:-};
+    var=${1:-}
 
     if (( ${#var} > 0 ))
     then
-      #: t #<>
+      #: t #>
       if [[ ${var} =~ [^[:digit:]] ]]
       then
-        #: t #<>
+        #: t #>
         var=$( printf '%s' "${var}" \
           | sed 's/[^[:digit:]]//g')
-      #else : f:$? #<>
+      #else : f:$? #>
       fi
 
       #:;: "Also remove leading zeros."
@@ -175,7 +175,7 @@ do
       #:;: "Print the output to populate the variable assignment"
       printf '%s' "${var}"
     else
-      #: f:$? #<>
+      #: f:$? #>
       return
     fi
   }
@@ -183,8 +183,8 @@ do
   dividend=$( _remove_non_integers_and_leading_zeros_ "${dividend}" )
   divisor=$(  _remove_non_integers_and_leading_zeros_ "${divisor}"  )
 
-    #declare -p dividend divisor #<>
-    #exit "${LINENO}" #<>
+    #declare -p dividend divisor #>
+    #exit "${LINENO}" #>
 
 
   # The last digit of the dividend could be used as a divisor, so remove
@@ -194,30 +194,30 @@ do
   #:;: "Dividend should not be all zeros."
   if (( dividend = 0 ))
   then
-    #: "!f:$?" #<>
+    #: "!f:$?" #>
     echo error
     exit "${LINENO}"
-  #else : "!t:$?" #<>
+  #else : "!t:$?" #>
   fi
 
   #:;: "Dividend must have at least 2 characters length."
   if (( 1 >= ${#dividend} ))
   then
-    #: "!f:$?" #<>
+    #: "!f:$?" #>
     echo error
     exit "${LINENO}"
-  #else : "!t:$?" #<>
+  #else : "!t:$?" #>
   fi
 
-    #divisor=0 #<>
-    #divisor= #<>
-    #divisor=- #<>
+    #divisor=0 #>
+    #divisor= #>
+    #divisor=- #>
 
 
   #:;: "If divisor\\s problematic, use trailing non-zero integer from dividend."
   if [[ -z ${divisor} ]]
   then
-    #: t #<>
+    #: t #>
     while true
     do
       # Get the last digit of the string.
@@ -227,21 +227,21 @@ do
       #   begin this function\s loop again.
       if [[ ${last} == [2-9] ]]
       then
-        #: t #<>
+        #: t #>
         dividend=${dividend%?}
         divisor=${last}
         break
       else
-        #: f:$? #<>
+        #: f:$? #>
         dividend=${dividend%?}
       fi
     done
-  #else : f:$? #<>
+  #else : f:$? #>
   fi
 
     #declare -p dividend divisor #<>
-    #exit "${LINENO}" #<>
-    #set -x #<>
+    #exit "${LINENO}" #>
+    #set -x #>
 
 
   #:;: "Verify the divisor is an integer."
@@ -249,10 +249,10 @@ do
   if ! printf '%s' "${divisor}" \
     | grep -E '^[0-9]+$' >/dev/null
   then
-    #: "!f$?" #<>
+    #: "!f$?" #>
     echo error
     exit "${LINENO}"
-  #else : "!t:$?" #<>
+  #else : "!t:$?" #>
   fi
 
 
@@ -264,19 +264,19 @@ do
   do
     if (( ${#output} > output_max_length * 2 ))
     then
-      #: t #<>
+      #: t #>
       divisor=$(( divisor + 2 ))
       output=$( printf 'scale=0; %s / %d\n' "${output}" "${divisor}" \
           | bc \
           | tr -d '\\\n')
     else
-      #: f:$? #<>
+      #: f:$? #>
       break
     fi
   done
 
-    #declare -p dividend divisor output xx #<>
-    #exit "${LINENO}" #<>
+    #declare -p dividend divisor output xx #>
+    #exit "${LINENO}" #>
 
   #:;: "Write the output of this round to file, and redefine file names"
   printf '%s\n' "${output}" \
@@ -287,9 +287,9 @@ do
   #:;: "\\break\\ after three rounds."
   if (( xx == 3 ))
   then
-    #: t #<>
+    #: t #>
     break
-  #else : f:$? #<>
+  #else : f:$? #>
   fi
 done
 
@@ -298,10 +298,10 @@ output_max_length=$(( --output_max_length )) # For zero-based math.
 
 if (( ${#output} <= output_max_length ))
 then
-  #: t #<>
+  #: t #>
   printf '%d\n' "${output}"
 else
-  #: f:$? #<>
+  #: f:$? #>
   extra=$(( ${#output} - output_max_length ))
   start=$(( extra / 2 ))
 
@@ -309,15 +309,15 @@ else
   do
     if (( ${output:${start}:1} == 0 ))
     then
-      #: t #<>
+      #: t #>
       start=$(( ++start ))
     else
-      #: f:$? #<>
+      #: f:$? #>
       break
     fi
   done
 
-    #declare -p extra start #<>
+    #declare -p extra start #>
 
   printf '%d\n' "${output:${start}:${output_max_length}}"
 fi
