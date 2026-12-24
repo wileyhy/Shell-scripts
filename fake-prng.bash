@@ -1,9 +1,10 @@
 #!/bin/bash
-# fake-prng.sh - Version 1.0
+# fake-prng.bash
 # shellcheck disable=SC2319,SC2312
 
-  # Script is finished - 12 Sept 2026 WY
-  script_version="26.12.23"
+  # Script is finished.
+  #script_version="26.12.24"
+  # (c) 2025-2026, Wiley Young, MIT License
 
 ##> Debug
 #reset #>
@@ -12,7 +13,8 @@
 set -e #>
 set -u
 set -C
-shopt -s nullglob inherit_errexit
+shopt -s nullglob
+shopt -s inherit_errexit
 
 
 ### Setup
@@ -21,10 +23,10 @@ shopt -s nullglob inherit_errexit
 trap - EXIT INT
 # shellcheck disable=SC2329
 _trap_function_(){
-  trap - EXIT INT;
-  /bin/kill -s INT "$$";
+  trap - EXIT INT
+  /bin/kill -s INT "$$"
 }
-trap _trap_function_ EXIT INT;
+trap _trap_function_ EXIT INT
 
 
 ## Remove any data files from previous executions of this script.
